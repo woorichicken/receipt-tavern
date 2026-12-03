@@ -108,7 +108,9 @@ type_rid "999999"
 wait_for phone-number-typed "Receipt #999999 does not exist"
 TOP="$(agent-browser eval "Math.round(document.querySelector('.verdict').getBoundingClientRect().top)")"
 case "$TOP" in -*) FAIL=$((FAIL + 1)); echo "FAIL phone-verdict-in-view (top $TOP)" ;; *) PASS=$((PASS + 1)); echo "ok   phone-verdict-in-view (top $TOP)" ;; esac
-# ...and the field being typed in stays on screen too (it sits right under the verdict card).
+# ...and the field being typed in stays on screen too, also when a long result (a receipt card) comes back.
+type_rid "$ID"
+wait_for phone-number-typed-match "Match: this is the file on receipt #$ID"
 assert_js phone-field-in-view "(()=>{const b=document.getElementById('rid').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight})()"
 # The checks above really ran at phone width, and the page does not scroll sideways there.
 W="$(agent-browser eval 'window.innerWidth')"
