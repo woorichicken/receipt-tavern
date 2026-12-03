@@ -137,31 +137,27 @@ On Onyx, a new package is parked until the package checks pass. Each of our depl
 
 v1 to v5 are still on chain with their own receipts. v6 is the live version. v5 started writing every link as an absolute path, because v4's links such as `(:r/3)` show as plain text on gnoweb; a test fails if any page has a relative link. v6 changes how lists read on a phone: one line per receipt instead of a table (a table's block column wrapped at 390 px), the verdict in words on each line (✅ before close / ⏰ after close), and the event name and hash prefix on each home-page line, so two receipts for the same file under different events can be told apart. A test checks that the same file under two events reads apart. [docs/gas.md](docs/gas.md) shows why the storage layout changed, and what a deadline adds to each Record (about 0.97M gas), measured per call.
 
-`scripts/e2e.sh <file> <receipt #>` opens `web/index.html` in a headless browser against the live realm. It checks a match, a one-byte change (and that the card under that red verdict is greyed and says it holds a different file), a missing receipt and its README link, a number typed before any file, an unknown number (which still names the receipts that do carry the file), `#3` and non-numbers in the receipt field, an empty file, a re-check when the number changes, choosing the same file twice, an RPC failure, and at phone width that both the verdict and the field being typed in stay on screen. It only reads the chain. Set `OTHER_ID` to a receipt for a different file to also check the "this file matches receipt #N instead" message.
+`scripts/e2e.sh <file> <receipt #>` opens `web/index.html` in a headless browser against the live realm. It checks that every card under a green verdict is shown as this file's receipt, a match, a one-byte change (and that the card under that red verdict is greyed and says it holds a different file), a missing receipt and its README link, a number typed before any file, an unknown number (which still names the receipts that do carry the file), `#3` and non-numbers in the receipt field, an empty file, a re-check when the number changes, choosing the same file twice, an RPC failure, and at phone width that both the verdict and the field being typed in stay on screen. It only reads the chain. Set `OTHER_ID` to a receipt for a different file to also check the "this file matches receipt #N instead" message.
 
 `scripts/mcp-call.mjs` is a tiny MCP stdio client. It calls the same gnomcp tools from a script, which is how the demo receipts above were written.
 
 ## Check our own submission
 
-Our hackathon submission is the git tag `submission-2` of this repository. Its bundle is the tar that `git archive` makes from that tag, and a receipt under `gnome-tavern-hackathon-2026` on `receipts/v6` holds that tar's SHA-256:
+Our hackathon submission is the git tag `submission-3` of this repository. Its bundle is the tar that `git archive` makes from that tag, and a receipt under `gnome-tavern-hackathon-2026` on `receipts/v6` holds that tar's SHA-256:
 
 ```bash
 git clone https://github.com/woorichicken/receipt-tavern && cd receipt-tavern
-git archive --format=tar submission-2 | shasum -a 256
+git archive --format=tar submission-3 | shasum -a 256
 ```
 
-**History.** Receipts #4 and #5 on `receipts/v5` are the record of our first bundle, `submission-1`. Two reviews and a user test then found screen defects in it: block numbers that wrapped at phone width, a table header that broke, receipts #4 and #5 that looked alike on the home page, and a green stamp under a red "not this file" verdict. We fixed them in `receipts/v6`, `submitbox/v2` and the web page, and tagged `submission-2`. The current bundle is `submission-2`. `submission-1` and its v5 receipts stay on chain unchanged.
+**History.** Earlier bundles keep their receipts on chain, unchanged:
+
+- `submission-1`: receipts #4 and #5 on `receipts/v5`. Two reviews and a user test then found screen defects in it: block numbers that wrapped at phone width, a table header that broke, receipts #4 and #5 that looked alike on the home page, and a green stamp under a red "not this file" verdict. We fixed them in `receipts/v6`, `submitbox/v2` and the web page.
+- `submission-2` (SHA-256 `84f4ca3e31c0dfcf8f9aee2c2c722a20bb152fe9463ae8f38acea3c9aa2db016`): receipts [#4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/4) and [#5](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/5) on `receipts/v6`, blocks 1594279 and 1594562. Before we published it, we found a bug we had added to the web page: for a file with two receipts, the second card was greyed and labelled "holds a different file". `submission-3` fixes that one line, and the end-to-end check now fails if any card under a green verdict is greyed. The realms did not change.
+
+The current bundle is `submission-3`.
 
 The tag is the submission. Commits after it on `main` add the receipt numbers, links and screenshots of the recorded receipts, plus fixes to the test scripts; they are not part of the bundle. A file cannot hold its own hash, so the bundle's SHA-256 and its receipt numbers are added in the commit right after the tag. Any change to realm or web code goes into a new tag, recorded as a new receipt. The latest tag recorded before close is the one we stand behind. Hash the tag, not `main`: `main` has later README commits, so `git archive main` gives a different hash by design.
-
-The bundle's SHA-256 is `84f4ca3e31c0dfcf8f9aee2c2c722a20bb152fe9463ae8f38acea3c9aa2db016` (675,840 bytes). Our gnomcp agent recorded it twice on `receipts/v6`, on 2026-12-03:
-
-| Receipt | Event | Verdict | Block |
-|---|---|---|---|
-| [#4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/4) | `gnome-tavern-hackathon-2026` (deadline 2026-12-18 01:00 UTC, from the public rules) | ✅ Before close | 1594279 |
-| [#5](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/5) | `receipt-tavern-late-demo` (demo only, deadline set by us, not a real hackathon deadline) | ⏰ After close, 9m late | 1594562 |
-
-The same agent then handed both receipts to the submission box. It [kept #4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v2:e/gnome-tavern-hackathon-2026) and refused #5 with `receipt #5 was recorded after receipt-tavern-late-demo closed` (gnomcp stopped it at simulation, so no transaction was sent).
 
 Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
 

@@ -65,6 +65,8 @@ assert_js() {
 
 agent-browser set viewport 1440 900 >/dev/null || { echo "FAIL could not set 1440 width"; exit 1; }
 check found          ""     "$FILE"    "for this file"
+# Every card under a green "found" verdict is this file's receipt: none may be greyed as another file's.
+assert_js found-cards-not-greyed "document.querySelectorAll('.receipt').length > 0 && !document.querySelector('.receipt.other')"
 check deadline-chip  "$ID"  "$FILE"    "$CHIP"
 check match-by-id    "$ID"  "$FILE"    "Match: this is the file on receipt #$ID"
 check one-byte       "$ID"  "$CHANGED" "This is not the file on receipt #$ID"

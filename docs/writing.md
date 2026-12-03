@@ -14,4 +14,4 @@ These rules cover every sentence a person reads: the web page, the gnoweb pages 
 
 ## Checked with
 
-`copy-lint` over `web/index.html` and `README.md`, 2026-12-03 (after v6 and the submission-2 page changes): 0 errors. The 23 warnings left are Gno names (`realm`), the ✅ / ⏰ / ❌ marks that the README quotes from the realm's own pages, and bold on the deadline lines, so we kept them on purpose.
+`copy-lint` over `web/index.html` and `README.md`, 2026-12-03 (after v6 and the submission-3 page changes): 0 errors. The 23 warnings left are Gno names (`realm`), the ✅ / ⏰ / ❌ marks that the README quotes from the realm's own pages, and bold on the deadline lines, so we kept them on purpose.

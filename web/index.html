@@ -501,7 +501,8 @@ async function check(file) {
       : '';
     show(
       verdict('ok', `✓ Found ${list.length} receipt${list.length > 1 ? 's' : ''} for this file`, 'Oldest first. The earliest block is the earliest public proof.'),
-      hashLine, ...cards.filter(Boolean).map(receiptCard), more);
+      // not .map(receiptCard): map would pass the index as `other` and grey every card after the first
+      hashLine, ...cards.filter(Boolean).map((r) => receiptCard(r)), more);
   } catch (err) {
     show(verdict('no', 'Could not reach Gno.land', err.message), hashLine);
   }
