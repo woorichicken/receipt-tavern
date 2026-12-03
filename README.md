@@ -98,7 +98,7 @@ gnokey maketx addpkg -pkgpath gno.land/r/<your-g1>/receipts/v3 -pkgdir realm/rec
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 -broadcast <key>
 ```
 
-On Onyx, a new package is parked until the package checks pass. Each of our deploys was enabled automatically 30 to 60 seconds later (v3: block 1590115).
+On Onyx, a new package is parked until the package checks pass. Each of our deploys was enabled automatically within a minute (v3: 27 seconds after block 1590115).
 
 v1 and v2 are still on chain with their own demo receipts. v3 is the live version: [docs/gas.md](docs/gas.md) shows why the storage layout changed, with gas measured per Record.
 
