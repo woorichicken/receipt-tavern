@@ -122,14 +122,14 @@ func TestRender(cur realm, t *testing.T) {
 
 	home = Render("")
 	uassert.True(t, strings.Contains(home, "Receipts: **1**"), home)
-	uassert.True(t, strings.Contains(home, "[gnome-tavern-2026](:e/gnome-tavern-2026) · 1"), home)
+	uassert.True(t, strings.Contains(home, "[gnome-tavern-2026](" + to("e/gnome-tavern-2026") + ") · 1 receipt(s)"), home)
 
 	one := Render("r/1")
 	uassert.True(t, strings.Contains(one, "`"+helloHash+"`"), one)
 	uassert.True(t, strings.Contains(one, `demo \[click\]\(https://evil.example\) \|x\|`), "title is escaped: "+one)
 	uassert.True(t, strings.Contains(one, `\<b\>hi\</b\>`), "note is escaped: "+one)
 	uassert.True(t, strings.Contains(one, "Note (self-declared)"), one)
-	uassert.True(t, strings.Contains(one, "[check](:v/1/"+helloHash+")"), one)
+	uassert.True(t, strings.Contains(one, "[check]("+to("v/1/"+helloHash)+")"), one)
 
 	uassert.True(t, strings.Contains(Render("v/1/"+helloHash), "✅ Match"))
 	uassert.True(t, strings.Contains(Render("v/1/"+strings.ToUpper(helloHash)), "✅ Match"))
@@ -154,8 +154,8 @@ func TestHomeShowsLatestTenOnly(cur realm, t *testing.T) {
 		Record(cross(cur), "e"+strings.Repeat("x", i), "file", helloHash, "")
 	}
 	home := Render("")
-	uassert.True(t, strings.Contains(home, "[12](:r/12)"), "newest is shown")
-	uassert.False(t, strings.Contains(home, "[2](:r/2)"), "older than the latest ten is not shown")
+	uassert.True(t, strings.Contains(home, "[12](" + to("r/12") + ")"), "newest is shown")
+	uassert.False(t, strings.Contains(home, "[2](" + to("r/2") + ")"), "older than the latest ten is not shown")
 	uassert.True(t, len(home) < 4000, "home page stays under gnomcp's render cap")
 
 	for i := 12; i < 25; i++ {
@@ -163,7 +163,7 @@ func TestHomeShowsLatestTenOnly(cur realm, t *testing.T) {
 		Record(cross(cur), "e"+strings.Repeat("x", i), "file", helloHash, "")
 	}
 	home = Render("")
-	uassert.True(t, strings.Contains(home, "… and 15 more."), "events list is capped at 10")
+	uassert.True(t, strings.Contains(home, "… and 19 more."), "events list is capped at homeEvents (6)")
 	uassert.True(t, len(home) < 4000, "still under the cap with 25 events")
 }
 
@@ -174,16 +174,16 @@ func TestPagingAndPageSize(cur realm, t *testing.T) {
 
 	first := Render("e/big")
 	uassert.True(t, strings.Contains(first, "40 receipt(s), newest first."), first)
-	uassert.True(t, strings.Contains(first, "[40](:r/40)"), "page 1 starts with the newest")
-	uassert.False(t, strings.Contains(first, "[25](:r/25)"), "page 1 holds 15 rows")
-	uassert.True(t, strings.Contains(first, "Page 1 of 3 · [next](:e/big?page=2)"), first)
+	uassert.True(t, strings.Contains(first, "[40](" + to("r/40") + ")"), "page 1 starts with the newest")
+	uassert.False(t, strings.Contains(first, "[25](" + to("r/25") + ")"), "page 1 holds 15 rows")
+	uassert.True(t, strings.Contains(first, "Page 1 of 3 · [next](" + to("e/big") + "?page=2)"), first)
 
 	second := Render("e/big?page=2")
-	uassert.True(t, strings.Contains(second, "[25](:r/25)"), second)
-	uassert.True(t, strings.Contains(second, "[previous](:e/big?page=1) · [next](:e/big?page=3)"), second)
+	uassert.True(t, strings.Contains(second, "[25](" + to("r/25") + ")"), second)
+	uassert.True(t, strings.Contains(second, "[previous](" + to("e/big") + "?page=1) · [next](" + to("e/big") + "?page=3)"), second)
 
 	last := Render("e/big?page=99")
-	uassert.True(t, strings.Contains(last, "[1](:r/1)"), "a page past the end shows the last page")
+	uassert.True(t, strings.Contains(last, "[1](" + to("r/1") + ")"), "a page past the end shows the last page")
 	uassert.True(t, strings.Contains(last, "Page 3 of 3"), last)
 }
 
