@@ -45,18 +45,21 @@
   .nav { height: 50px; background: var(--nav); display: flex; align-items: center; gap: 10px; padding: 0 10px; }
   .nav img { width: 34px; height: 34px; display: block; }
   .nav b { font-weight: 600; font-size: 16px; letter-spacing: .02em; }
-  .nav span { margin-left: auto; color: var(--ink-3); font-size: 12px; line-height: 18px; }
+  .nav .net { margin-left: auto; color: var(--ink-3); font-size: 12px; line-height: 18px; white-space: nowrap; }
+  /* the optional receipt number sits in the top bar as an input group, where the reference puts its search box */
+  .omni { flex: 1 1 auto; max-width: 700px; height: 30px; margin-left: 28px; display: flex; align-items: center; background: var(--card); border-radius: var(--radius); color: var(--ink-3); }
+  .omni label { padding: 0 8px 0 14px; white-space: nowrap; }
+  .omni input { flex: 1; min-width: 0; height: 100%; padding: 0 14px 0 0; border: 0; background: transparent; color: var(--ink); font: inherit; outline: 0; }
+  .omni input::placeholder { color: var(--ink-3); }
+  .omni:focus-within { outline: 1px solid var(--accent); }
 
   main { max-width: calc(var(--measure) + 21px); margin: 0 auto; padding: 42px 10.5px 0; }
   header { text-align: center; }
   header h1 { margin: 0; color: var(--accent); font-size: 48px; line-height: 56px; font-weight: 700; letter-spacing: -.01em; }
   header p { margin: 28px auto 0; max-width: 34em; color: var(--ink); font-size: 16px; line-height: 24px; }
 
-  .tab { margin-top: 42px; height: 50px; border-bottom: 1px solid var(--line); }
-  .tab span { display: block; width: 100%; padding: 14px 28px; text-align: center; font-weight: 600; color: var(--accent); border-bottom: 1px solid var(--accent); border-radius: var(--radius) var(--radius) 0 0; }
-
   .drop {
-    display: flex; flex-direction: column; align-items: center; margin-top: 21px; padding: 28px 21px;
+    display: flex; flex-direction: column; align-items: center; margin-top: 42px; padding: 28px 21px;
     border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; cursor: pointer;
     transition: border-color .15s, background .15s;
   }
@@ -71,10 +74,7 @@
   .drop:hover .btn, .drop.over .btn { background: var(--card-head); }
   .drop input { display: none; }
 
-  .row { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding: 8px 14px; background: var(--card); border-radius: var(--radius); color: var(--ink-2); flex-wrap: wrap; }
-  .row input { width: 110px; padding: 4px 10px; border: 1px solid var(--input-line); border-radius: var(--radius); background: var(--page); color: var(--ink); font: inherit; }
-  .row input::placeholder { color: var(--ink-3); }
-  .row input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+  .row { margin-top: 14px; padding: 3.5px 14px; background: var(--card); border-radius: var(--radius); color: var(--ink-2); text-align: center; }
 
   .status { margin-top: 28px; }
   /* verdict + hash line read as one card, like the report header on the reference: the verdict is the card head, the hash line its body */
@@ -86,6 +86,11 @@
   .receipt { margin-top: 21px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .receipt h2 { margin: 0; padding: 14px 21px; background: var(--card-head); font: 600 14px/21px var(--sans); }
   .receipt dl { display: grid; grid-template-columns: 10em 1fr; gap: 0 14px; margin: 0; padding: 0 21px; }
+  @media (min-width: 900px) {
+    main:has(.status .verdict) .receipt dl { grid-template-columns: 9em 1fr 9em 1fr; gap: 0 21px; }
+    main:has(.status .verdict) .receipt dt:nth-of-type(2), main:has(.status .verdict) .receipt dt:nth-of-type(2) + dd { border-top: 0; }
+    main:has(.status .verdict) .receipt dd.mono { grid-column: 2 / -1; }
+  }
   .receipt dt, .receipt dd { padding: 9px 0; border-top: 1px solid var(--line); }
   .receipt dt:first-of-type, .receipt dt:first-of-type + dd { border-top: 0; }
   .receipt dt { color: var(--ink-3); }
@@ -97,7 +102,7 @@
   /* Once a result is on screen the page turns into a report view, like the reference's file report:
      the hero and tab fold away, the drop box shrinks to a strip, and the result gets the wide column. */
   main:has(.status .verdict) { max-width: 1196px; padding-top: 28px; }
-  main:has(.status .verdict) header, main:has(.status .verdict) .tab, main:has(.status .verdict) .drop svg { display: none; }
+  main:has(.status .verdict) header, main:has(.status .verdict) .drop svg { display: none; }
   main:has(.status .verdict) .drop { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 21px; margin-top: 0; padding: 14px 21px; }
   main:has(.status .verdict) .drop strong { margin: 0; }
   main:has(.status .verdict) .drop .btn { margin: 0; }
@@ -111,11 +116,11 @@
   footer p a { color: var(--accent); }
 
   @media (max-width: 620px) {
+    .nav { height: auto; flex-wrap: wrap; padding: 8px 10px; row-gap: 8px; }
+    .omni { order: 3; flex-basis: 100%; max-width: none; margin-left: 0; }
     main { padding: 28px 7px 0; }
     header h1 { font-size: 34px; line-height: 40px; }
     header p { margin-top: 18px; }
-    .tab { margin-top: 28px; }
-    .tab span { padding: 14px 0; }
     .drop { padding: 28px 14px; }
     .how { grid-template-columns: 1fr; gap: 14px; }
     .receipt dl { grid-template-columns: 1fr; }
@@ -129,7 +134,11 @@
 <nav class="nav">
   <img src="logo.svg" alt="">
   <b>Receipt Tavern</b>
-  <span>Gno.land · Onyx testnet</span>
+  <div class="omni">
+    <label for="rid">Compare with receipt #</label>
+    <input id="rid" inputmode="numeric" placeholder="optional">
+  </div>
+  <span class="net">Gno.land · Onyx testnet</span>
 </nav>
 <main>
   <header>
@@ -137,7 +146,6 @@
     <p>Drop a file. Your browser hashes it and looks for public receipts on Gno.land. The file never leaves your device.</p>
   </header>
 
-  <div class="tab"><span>File</span></div>
   <label class="drop" id="drop">
     <input type="file" id="file">
     <svg viewBox="0 0 120 80" fill="none" stroke="#86aaf9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -149,11 +157,7 @@
     <span>or click to choose one</span>
     <span class="btn">Choose file</span>
   </label>
-  <div class="row">
-    <label for="rid">Compare with receipt #</label>
-    <input id="rid" inputmode="numeric" placeholder="optional">
-    <span>Leave empty to find every receipt for the file.</span>
-  </div>
+  <div class="row">Leave empty to find every receipt for the file.</div>
 
   <section class="status" id="status" aria-live="polite"></section>
 
