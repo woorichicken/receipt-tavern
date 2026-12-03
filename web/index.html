@@ -60,9 +60,13 @@
   .omni input::placeholder { color: var(--ink-3); }
   .omni:focus-within { outline: 1px solid var(--accent); border-color: var(--accent); }
   @media (min-width: 621px) {
-    .omni { position: absolute; top: 10px; left: 64px; width: min(1052px, calc(100vw - 64px - 220px)); height: 30px; background: var(--card); border: 0; }
-    .omni label { color: var(--ink-3); }
-    .omni input { flex: 1; width: auto; }
+    .omni { width: 260px; }
+  }
+  /* the report view puts the field in the top bar, like the reference's report page puts its search box there */
+  @media (min-width: 621px) {
+    main:has(.status .verdict) .omni { position: absolute; top: 10px; left: 64px; width: min(1052px, calc(100vw - 64px - 220px)); height: 30px; background: var(--card); border: 0; }
+    main:has(.status .verdict) .omni label { color: var(--ink-3); }
+    main:has(.status .verdict) .omni input { flex: 1; width: auto; }
   }
 
   main { display: flex; flex-direction: column; max-width: calc(var(--measure) + 21px); margin: 0 auto; padding: 42px 10.5px 0; }
@@ -94,11 +98,12 @@
   .drop:hover .btn, .drop.over .btn { background: var(--card-head); }
   .drop input { display: none; }
 
-  .fine { max-width: 574px; margin: 28px auto 0; text-align: center; color: var(--ink); font-size: 12px; line-height: 18px; }
+  .fine { max-width: 600px; margin: 28px auto 0; text-align: center; color: var(--ink); font-size: 13px; line-height: 20px; }
   .fine a { color: var(--accent); }
 
   .row { margin-top: 28px; padding: 8px 14px; background: var(--card); border-radius: var(--radius); color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  @media (min-width: 621px) { .row { display: block; padding: 3.5px 14px; text-align: center; } }
+  @media (min-width: 621px) { .row { justify-content: center; padding: 8px 14px; } }
+  @media (min-width: 621px) { main:has(.status .verdict) .row { display: block; padding: 3.5px 14px; text-align: center; } }
 
   .status { margin-top: 28px; }
   /* verdict + hash line read as one card, like the report header on the reference: the verdict is the card head, the hash line its body */
@@ -121,7 +126,8 @@
   /* Once a result is on screen the page turns into a report view, like the reference's file report:
      the hero and tabs fold away, the drop box shrinks to a strip, and the result gets the wide column. */
   main:has(.status .verdict) { max-width: 1196px; padding-top: 28px; }
-  main:has(.status .verdict) header, main:has(.status .verdict) .tabs, main:has(.status .verdict) .drop svg { display: none; }
+  main:has(.status .verdict) header, main:has(.status .verdict) .drop svg { display: none; }
+  main:has(.status .verdict) .tabs { order: 9; margin-top: 28px; }
   main:has(.status .verdict) .drop { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 21px; margin-top: 0; padding: 14px 21px; border-color: var(--line); }
   main:has(.status .verdict) .drop strong, main:has(.status .verdict) .drop .btn { margin: 0; }
   main:has(.status .verdict) .row { margin-top: 14px; }
@@ -141,6 +147,12 @@
     main:has(.status .verdict) .receipt dl { grid-template-columns: 9em 1fr 9em 1fr; gap: 0 21px; padding: 7px 21px; }
     main:has(.status .verdict) .receipt dt:nth-of-type(2), main:has(.status .verdict) .receipt dt:nth-of-type(2) + dd { border-top: 0; }
     main:has(.status .verdict) .receipt dd.mono { grid-column: 2 / -1; }
+    /* the reference lists its checks as a ruled table under the tab bar: the three steps become its rows */
+    main:has(.status .verdict) footer { margin-top: 0; padding: 0 0 42px; border-top: 0; }
+    main:has(.status .verdict) .how { display: block; margin-top: 14px; background: var(--card); border-radius: var(--radius); }
+    main:has(.status .verdict) .how div { display: grid; grid-template-columns: 220px 1fr; gap: 21px; padding: 12px 21px; border-top: 1px solid var(--line); }
+    main:has(.status .verdict) .how div:first-child { border-top: 0; }
+    main:has(.status .verdict) .how b { margin: 0; }
   }
 
   footer { margin-top: 42px; padding: 28px 0 56px; border-top: 1px solid var(--line); }
