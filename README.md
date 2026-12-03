@@ -154,6 +154,15 @@ git archive --format=tar submission-2 | shasum -a 256
 
 The tag is the submission. Commits after it on `main` add the receipt numbers, links and screenshots of the recorded receipts, plus fixes to the test scripts; they are not part of the bundle. A file cannot hold its own hash, so the bundle's SHA-256 and its receipt numbers are added in the commit right after the tag. Any change to realm or web code goes into a new tag, recorded as a new receipt. The latest tag recorded before close is the one we stand behind. Hash the tag, not `main`: `main` has later README commits, so `git archive main` gives a different hash by design.
 
+The bundle's SHA-256 is `84f4ca3e31c0dfcf8f9aee2c2c722a20bb152fe9463ae8f38acea3c9aa2db016` (675,840 bytes). Our gnomcp agent recorded it twice on `receipts/v6`, on 2026-12-03:
+
+| Receipt | Event | Verdict | Block |
+|---|---|---|---|
+| [#4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/4) | `gnome-tavern-hackathon-2026` (deadline 2026-12-18 01:00 UTC, from the public rules) | ✅ Before close | 1594279 |
+| [#5](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/5) | `receipt-tavern-late-demo` (demo only, deadline set by us, not a real hackathon deadline) | ⏰ After close, 9m late | 1594562 |
+
+The same agent then handed both receipts to the submission box. It [kept #4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v2:e/gnome-tavern-hackathon-2026) and refused #5 with `receipt #5 was recorded after receipt-tavern-late-demo closed` (gnomcp stopped it at simulation, so no transaction was sent).
+
 Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
 
 ## Limits
