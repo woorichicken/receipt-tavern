@@ -157,6 +157,17 @@ git archive --format=tar submission-3 | shasum -a 256
 
 The current bundle is `submission-3`.
 
+The bundle's SHA-256 is `26e3802bf3bc9d71a7bcc22277cc8216660e5435c1f9d4f2a64efc8af4cb215c` (675,840 bytes). Our gnomcp agent recorded it twice on `receipts/v6`, on 2026-12-03:
+
+| Receipt | Event | Verdict | Block |
+|---|---|---|---|
+| [#6](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/6) | `gnome-tavern-hackathon-2026` (deadline 2026-12-18 01:00 UTC, from the public rules) | ✅ Before close | 1594671 |
+| [#7](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:r/7) | `receipt-tavern-late-demo` (demo only, deadline set by us, not a real hackathon deadline) | ⏰ After close, 16m late | 1594673 |
+
+The same agent then handed both receipts to the submission box. It [kept #6](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v2:e/gnome-tavern-hackathon-2026), which replaces our earlier entry #4, and refused #7 with `receipt #7 was recorded after receipt-tavern-late-demo closed` (gnomcp stopped it at simulation, so no transaction was sent).
+
+![The submission-3 bundle dropped on the web page: receipt #6 before close, receipt #7 after close](demo/submission-before-and-after.png)
+
 The tag is the submission. Commits after it on `main` add the receipt numbers, links and screenshots of the recorded receipts, plus fixes to the test scripts; they are not part of the bundle. A file cannot hold its own hash, so the bundle's SHA-256 and its receipt numbers are added in the commit right after the tag. Any change to realm or web code goes into a new tag, recorded as a new receipt. The latest tag recorded before close is the one we stand behind. Hash the tag, not `main`: `main` has later README commits, so `git archive main` gives a different hash by design.
 
 Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
