@@ -109,6 +109,7 @@
   main:has(.status .verdict) .row > span { display: none; }
   .next { margin: 14px 0 0; padding: 14px 21px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink-2); }
   .next pre { margin: 8px 0; padding: 10px 12px; background: var(--page); border: 1px solid var(--line); border-radius: var(--radius); font: 12px/18px var(--mono); white-space: pre-wrap; word-break: break-all; color: var(--ink); }
+  .verdict .goto { margin-top: 8px; padding: 4px 12px; border: 1px solid var(--accent); border-radius: var(--radius); background: transparent; color: var(--accent); font: 400 14px/20px var(--sans); cursor: pointer; }
   .next button { padding: 5px 14px; border: 1px solid var(--accent); border-radius: var(--radius); background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
 
   .status { margin-top: 28px; }
@@ -201,9 +202,7 @@
     .receipt dt, .receipt dd { padding: 8px 0; }
     .receipt dd.mono { font-size: 12px; line-height: 17px; }
     .fine { color: var(--ink-2); font-size: 12px; line-height: 18px; }
-    /* first screen on a phone: the drop box and its one caption only; the optional field drops below the steps like the reference's API strip */
-    main:not(:has(.status .verdict)) footer { order: 10; }
-    main:not(:has(.status .verdict)) .row { order: 11; margin-top: 0; }
+    .row { margin-top: 14px; }
   }
 </style>
 </head>
@@ -239,11 +238,6 @@
     <span>or click to choose one</span>
     <span class="btn">Choose file</span>
   </label>
-  <p class="fine" id="limits">
-    A receipt proves the filer knew this exact file no later than the block it was recorded in. It does not prove the file was accepted.
-    · Realm <a id="realm-link" href="#" target="_blank" rel="noopener">receipts/v5 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
-    <br>No file at hand? <a id="sample-link" href="#" target="_blank" rel="noopener">See the receipt for our own hackathon submission</a>.
-  </p>
   <div class="row">
     <div class="omni">
       <label for="rid">Compare with receipt #</label>
@@ -251,6 +245,11 @@
     </div>
     <span>Leave empty to find every receipt for the file.</span>
   </div>
+  <p class="fine" id="limits">
+    A receipt proves the filer knew this exact file no later than the block it was recorded in. It does not prove the file was accepted.
+    · Realm <a id="realm-link" href="#" target="_blank" rel="noopener">receipts/v5 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
+    <br>No file at hand? <a id="sample-link" href="#" target="_blank" rel="noopener">See the receipt for our own hackathon submission</a>.
+  </p>
 
   <section class="status" id="status" aria-live="polite"></section>
 
@@ -384,10 +383,12 @@ function verdict(kind, title, detail) {
 // The receipt field takes "3", " 3 " or "#3". Anything else is said out loud, not silently ignored.
 const MAX_ID_DIGITS = 9;
 function readReceiptNumber() {
-  const raw = document.getElementById('rid').value.trim().replace(/^#/, '');
+  // NFKC turns full-width digits (０２) into plain ones
+  const raw = document.getElementById('rid').value.normalize('NFKC').trim().replace(/^#\s*/, '');
   if (raw === '') return { mode: 'all' };
   if (new RegExp(`^\\d{1,${MAX_ID_DIGITS}}$`).test(raw)) return { mode: 'one', id: Number(raw) };
-  return { mode: 'bad', raw };
+  if (/^\d+$/.test(raw)) return { mode: 'bad', raw, why: `Receipt numbers here have at most ${MAX_ID_DIGITS} digits.` };
+  return { mode: 'bad', raw, why: 'Receipt numbers are whole numbers, like 3.' };
 }
 
 async function idsFor(hash) {
@@ -403,16 +404,25 @@ function recordHint(file, hash) {
   copy.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(ask); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select the text above to copy'; }
   });
-  return el('div', { className: 'next' }, 'To record it, give this to an AI agent that has gnomcp:', box, copy);
+  return el('div', { className: 'next' },
+    'Only the person who sent a file records its receipt, with their own key. One way: give this request to an AI agent that has gnomcp (the Gno.land tool for agents). The README has the steps.',
+    box, copy);
 }
 
 let currentFile = null;
+
+// Draw a result and make sure its verdict line is on screen: on a phone the field that triggered it is far below.
+function show(...nodes) {
+  statusEl.replaceChildren(...nodes);
+  const head = statusEl.querySelector('.verdict');
+  if (head && head.getBoundingClientRect().top < 0) head.scrollIntoView({ block: 'start' });
+}
 
 async function check(file) {
   currentFile = file;
   const wanted = readReceiptNumber();
   if (file.size === 0) {
-    statusEl.replaceChildren(verdict('no', `${file.name} is empty`, 'Every empty file has the same hash, so it cannot match a real submission. Choose the file you meant.'));
+    show(verdict('no', `${file.name} is empty`, 'Every empty file has the same hash, so it cannot match a real submission. Choose the file you meant.'));
     return;
   }
   statusEl.replaceChildren(el('p', { className: 'note' }, `Hashing ${file.name}…`));
@@ -420,7 +430,7 @@ async function check(file) {
   const hashLine = el('div', { className: 'hash' }, `${file.name} · SHA-256 ${hash}`);
   if (wanted.mode === 'bad') {
     const shown = wanted.raw.length > 24 ? `${wanted.raw.slice(0, 24)}…` : wanted.raw;
-    statusEl.replaceChildren(verdict('no', `"${shown}" is not a receipt number`, 'Receipt numbers are whole numbers, like 3. Leave the field empty to find every receipt for the file.'), hashLine);
+    show(verdict('no', `"${shown}" is not a receipt number`, `${wanted.why} Leave the field empty to find every receipt for the file.`), hashLine);
     return;
   }
 
@@ -428,36 +438,42 @@ async function check(file) {
     if (wanted.mode === 'one') {
       const r = await getReceipt(wanted.id);
       if (!r) {
-        statusEl.replaceChildren(verdict('no', `Receipt #${wanted.id} does not exist`, 'Check the number on the link you were given.'), hashLine);
+        show(verdict('no', `Receipt #${wanted.id} does not exist`, 'Check the number on the link you were given.'), hashLine);
         return;
       }
       if (r.hash === hash) {
-        statusEl.replaceChildren(verdict('ok', `✓ Match: this is the file on receipt #${r.id}`, 'Byte for byte the same file the filer recorded.'), hashLine, receiptCard(r));
+        show(verdict('ok', `✓ Match: this is the file on receipt #${r.id}`, 'Byte for byte the same file the filer recorded.'), hashLine, receiptCard(r));
         return;
       }
       // Not this receipt. Say whether the file is on another one, so an unchanged file is not called "changed".
       const others = await idsFor(hash);
       const detail = others.length
-        ? `This file matches receipt${others.length > 1 ? 's' : ''} #${others.slice(0, MAX_SHOWN).join(', #')} instead.`
+        ? `This file matches receipt${others.length > 1 ? 's' : ''} #${others.slice(0, MAX_SHOWN).join(', #')} instead. The card below is receipt #${r.id}, which holds a different file.`
         : 'No receipt here carries this file. If you expected receipt #' + r.id + ': even a one-byte change gives a completely different hash.';
-      statusEl.replaceChildren(verdict('no', `✗ This is not the file on receipt #${r.id}`, detail), hashLine, receiptCard(r));
+      const head = verdict('no', `✗ This is not the file on receipt #${r.id}`, detail);
+      if (others.length) {
+        const go = el('button', { type: 'button', className: 'goto' }, `Compare with receipt #${others[0]}`);
+        go.addEventListener('click', () => { ridInput.value = String(others[0]); check(file); });
+        head.append(el('div', {}, go));
+      }
+      show(head, hashLine, receiptCard(r));
       return;
     }
 
     const list = await idsFor(hash);
     if (list.length === 0) {
-      statusEl.replaceChildren(verdict('no', 'No receipt carries this file', 'Nobody has recorded this exact file on Receipt Tavern (Onyx testnet). A re-saved or re-exported copy has a different hash.'), hashLine, recordHint(file, hash));
+      show(verdict('no', 'No receipt carries this file', 'Nobody has recorded this exact file on Receipt Tavern (Onyx testnet). A re-saved or re-exported copy has a different hash.'), hashLine, recordHint(file, hash));
       return;
     }
     const cards = await Promise.all(list.slice(0, MAX_SHOWN).map(getReceipt));
     const more = list.length > MAX_SHOWN
       ? el('p', { className: 'note' }, el('a', { href: pageUrl(`h/${hash}`), target: '_blank', rel: 'noopener' }, `See all ${list.length} receipts on gnoweb`))
       : '';
-    statusEl.replaceChildren(
+    show(
       verdict('ok', `✓ Found ${list.length} receipt${list.length > 1 ? 's' : ''} for this file`, 'Oldest first. The earliest block is the earliest public proof.'),
       hashLine, ...cards.filter(Boolean).map(receiptCard), more);
   } catch (err) {
-    statusEl.replaceChildren(verdict('no', 'Could not reach Gno.land', err.message), hashLine);
+    show(verdict('no', 'Could not reach Gno.land', err.message), hashLine);
   }
 }
 

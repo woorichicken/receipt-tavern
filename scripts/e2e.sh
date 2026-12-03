@@ -37,7 +37,7 @@ wait_for() {
   agent-browser screenshot "$SHOTS/$name.png" >/dev/null
   case "$got" in
     *"$want"*) PASS=$((PASS + 1)); echo "ok   $name" ;;
-    *) FAIL=$((FAIL + 1)); echo "FAIL $name — wanted «$want», got: $(printf '%s' "$got" | head -c 200)" ;;
+    *) FAIL=$((FAIL + 1)); echo "FAIL $name — wanted «${want}», got: $(printf '%s' "$got" | head -c 200)" ;;
   esac
 }
 
@@ -60,12 +60,17 @@ check found          ""     "$FILE"    "for this file"
 check deadline-chip  "$ID"  "$FILE"    "$CHIP"
 check match-by-id    "$ID"  "$FILE"    "Match: this is the file on receipt #$ID"
 check one-byte       "$ID"  "$CHANGED" "This is not the file on receipt #$ID"
-check no-receipt     ""     "$CHANGED" "To record it, give this to an AI agent"
+check no-receipt     ""     "$CHANGED" "Only the person who sent a file records its receipt"
 check hash-sign-id   "#$ID" "$FILE"    "Match: this is the file on receipt #$ID"
 check not-a-number   "abc"  "$FILE"    "is not a receipt number"
 check empty-file     ""     "$EMPTY"   "is empty"
+check full-width     "$(python3 -c "import sys;print(''.join(chr(0xFF10+int(c)) for c in sys.argv[1]))" "$ID")" "$FILE" "Match: this is the file on receipt #$ID"
+check too-long       "1234567890" "$FILE" "at most 9 digits"
 if [ -n "${OTHER_ID:-}" ]; then
   check other-receipt "$OTHER_ID" "$FILE" "This file matches receipt"
+  # The button under that verdict jumps to the receipt that does match.
+  agent-browser click '.verdict .goto' >/dev/null
+  wait_for other-receipt-button "Match: this is the file on receipt #$ID"
 fi
 # Changing the number re-checks the file already chosen, with no new upload.
 check number-change  "999999" "$FILE"  "Receipt #999999 does not exist"
@@ -80,6 +85,12 @@ OFFLINE=1 check rpc-down "" "$FILE"    "did not answer. Try again in a minute"
 
 agent-browser set viewport 390 844 >/dev/null || { echo "FAIL could not set 390 width"; exit 1; }
 check phone-found    ""     "$FILE"    "for this file"
+# On a phone the number field is far below the verdict: typing a number must bring the new verdict on screen.
+agent-browser eval "window.scrollTo(0, document.body.scrollHeight)" >/dev/null
+type_rid "999999"
+wait_for phone-number-typed "Receipt #999999 does not exist"
+TOP="$(agent-browser eval "Math.round(document.querySelector('.verdict').getBoundingClientRect().top)")"
+case "$TOP" in -*) FAIL=$((FAIL + 1)); echo "FAIL phone-verdict-in-view (top $TOP)" ;; *) PASS=$((PASS + 1)); echo "ok   phone-verdict-in-view (top $TOP)" ;; esac
 # The checks above really ran at phone width, and the page does not scroll sideways there.
 W="$(agent-browser eval 'window.innerWidth')"
 case "$W" in *390*) PASS=$((PASS + 1)); echo "ok   phone-width ($W)" ;; *) FAIL=$((FAIL + 1)); echo "FAIL phone-width ($W)" ;; esac
