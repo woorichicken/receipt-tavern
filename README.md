@@ -125,7 +125,7 @@ gno lint ./receipts ./submitbox
 
 `realm/gnowork.toml` makes the two folders one workspace, so the submission box tests run against the local receipts code.
 
-Deploy (package paths are immutable on Gno.land, so a new version goes to a new path, e.g. `receipts/v5`):
+Deploy (package paths are immutable on Gno.land, so a new version goes to a new path, e.g. `receipts/v6`):
 
 ```bash
 gnokey maketx addpkg -pkgpath gno.land/r/<your-g1>/receipts/v6 -pkgdir realm/receipts \
@@ -150,7 +150,7 @@ git clone <this repository> receipt-tavern && cd receipt-tavern
 git archive --format=tar submission-1 | shasum -a 256
 ```
 
-The tag is the submission. Commits after it on `main` only add the receipt number and links to this README; they are not part of the bundle. If we change anything in the bundle before the deadline, we tag `submission-2`, record its hash as a new receipt, and list it here. The latest tag recorded before close is the one we stand behind.
+The tag is the submission. Commits after it on `main` only add the receipt number, links and screenshots of the recorded receipt; they are not part of the bundle. Any change to realm or web code goes into a new tag. If we change anything in the bundle before the deadline, we tag `submission-2`, record its hash as a new receipt, and list it here. The latest tag recorded before close is the one we stand behind.
 
 Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
 
