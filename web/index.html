@@ -53,7 +53,7 @@
   header p { margin: 28px auto 0; max-width: 34em; color: var(--ink); font-size: 16px; line-height: 24px; }
 
   .tab { margin-top: 42px; height: 50px; border-bottom: 1px solid var(--line); }
-  .tab span { display: inline-block; width: 216px; padding: 14px 28px; text-align: center; font-weight: 600; color: var(--accent); border-bottom: 1px solid var(--accent); border-radius: var(--radius) var(--radius) 0 0; }
+  .tab span { display: block; width: 100%; padding: 14px 28px; text-align: center; font-weight: 600; color: var(--accent); border-bottom: 1px solid var(--accent); border-radius: var(--radius) var(--radius) 0 0; }
 
   .drop {
     display: flex; flex-direction: column; align-items: center; margin-top: 21px; padding: 28px 21px;
@@ -94,11 +94,14 @@
   .note { color: var(--ink-3); font-size: 14px; }
   .note a { color: var(--accent); }
 
-  /* once a result is on screen, fold the intro away so the result starts near the top (phone first) */
-  main:has(.status .verdict) header p, main:has(.status .verdict) .drop svg { display: none; }
-  main:has(.status .verdict) .drop { padding: 21px; }
-  main:has(.status .verdict) .tab { margin-top: 28px; }
-  main:has(.status .verdict) header h1 { font-size: 34px; line-height: 40px; }
+  /* Once a result is on screen the page turns into a report view, like the reference's file report:
+     the hero and tab fold away, the drop box shrinks to a strip, and the result gets the wide column. */
+  main:has(.status .verdict) { max-width: 1196px; padding-top: 28px; }
+  main:has(.status .verdict) header, main:has(.status .verdict) .tab, main:has(.status .verdict) .drop svg { display: none; }
+  main:has(.status .verdict) .drop { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 21px; margin-top: 0; padding: 14px 21px; }
+  main:has(.status .verdict) .drop strong { margin: 0; }
+  main:has(.status .verdict) .drop .btn { margin: 0; }
+  main:has(.status .verdict) .status { margin-top: 21px; }
 
   footer { margin-top: 56px; padding: 28px 0 56px; border-top: 1px solid var(--line); }
   .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
@@ -112,7 +115,7 @@
     header h1 { font-size: 34px; line-height: 40px; }
     header p { margin-top: 18px; }
     .tab { margin-top: 28px; }
-    .tab span { width: 101px; padding: 14px 0; }
+    .tab span { padding: 14px 0; }
     .drop { padding: 28px 14px; }
     .how { grid-template-columns: 1fr; gap: 14px; }
     .receipt dl { grid-template-columns: 1fr; }
