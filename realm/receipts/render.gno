@@ -9,8 +9,9 @@ import (
 
 const (
 	homeLatest = 10 // receipts on the home page
-	listLimit  = 30 // receipts on an event / address / hash page
-	homeEvents = 20 // events listed on the home page
+	listLimit  = 15 // receipts per page on an event / address / hash page
+	titleShown = 40 // characters of a title shown in a table row
+	homeEvents = 10 // events listed on the home page
 )
 
 var router *mux.Router
@@ -37,24 +38,29 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 	res.Write("**Check a file you have:** run `shasum -a 256 <file>` (or `sha256sum`), then open `:h/<hash>` on this page.\n\n")
 	res.Write("A receipt proves the filer knew this exact file no later than that block. ")
 	res.Write("It does not prove the file was accepted, and notes are self-declared.\n\n")
-	res.Write("Receipts: **" + strconv.Itoa(len(all)) + "** · events: **" + strconv.Itoa(byEvent.Size()) + "**\n\n")
+	res.Write("Receipts: **" + strconv.Itoa(count) + "** · events: **" + strconv.Itoa(events) + "**\n\n")
 
-	if len(all) == 0 {
+	if count == 0 {
 		res.Write("_No receipts yet._\n")
 		return
 	}
 	res.Write("## Latest\n\n")
-	writeTable(res, latest(homeLatest))
+	ids := []int{}
+	for id := count; id >= 1 && len(ids) < homeLatest; id-- {
+		ids = append(ids, id)
+	}
+	writeTable(res, ids)
 
 	res.Write("\n## Events\n\n")
 	shown := 0
-	byEvent.Iterate("", "", func(key string, value interface{}) bool {
-		res.Write("- [" + key + "](:e/" + key + ") · " + strconv.Itoa(len(value.([]int))) + "\n")
+	totals.Iterate("e:", "e;", func(key string, value interface{}) bool { // ';' is the byte after ':'
+		event := key[2:]
+		res.Write("- [" + event + "](:e/" + event + ") · " + strconv.Itoa(value.(int)) + "\n")
 		shown++
 		return shown >= homeEvents // stop early so the page stays small
 	})
-	if byEvent.Size() > homeEvents {
-		res.Write("- … and " + strconv.Itoa(byEvent.Size()-homeEvents) + " more. Open `:e/<event>` directly.\n")
+	if events > homeEvents {
+		res.Write("- … and " + strconv.Itoa(events-homeEvents) + " more. Open `:e/<event>` directly.\n")
 	}
 }
 
@@ -105,69 +111,82 @@ func renderVerify(res *mux.ResponseWriter, req *mux.Request) {
 
 func renderHash(res *mux.ResponseWriter, req *mux.Request) {
 	hash := strings.ToLower(req.GetVar("hash"))
-	ids := indexOf(&byHash, hash)
 	res.Write("# Receipts for this hash\n\n`" + esc(hash) + "`\n\n")
-	if len(ids) == 0 {
+	n := total(hashKey(hash))
+	if n == 0 {
 		res.Write("_No receipt carries this hash._ Check that you hashed the exact file, with `shasum -a 256`.\n")
 		return
 	}
-	res.Write(strconv.Itoa(len(ids)) + " receipt(s), oldest first. The earliest block is the earliest public proof.\n\n")
-	writeTable(res, pick(ids, true))
+	res.Write(strconv.Itoa(n) + " receipt(s), oldest first. The earliest block is the earliest public proof.\n\n")
+	writePage(res, req, "h/"+hash, hashKey(hash), n, true)
 }
 
 func renderEvent(res *mux.ResponseWriter, req *mux.Request) {
 	event := req.GetVar("event")
-	ids := indexOf(&byEvent, event)
 	res.Write("# Event: " + esc(event) + "\n\n")
-	if len(ids) == 0 {
+	n := total(eventKey(event))
+	if n == 0 {
 		res.Write("_No receipts for this event._\n")
 		return
 	}
-	res.Write(strconv.Itoa(len(ids)) + " receipt(s), newest first.\n\n")
-	writeTable(res, pick(ids, false))
+	res.Write(strconv.Itoa(n) + " receipt(s), newest first.\n\n")
+	writePage(res, req, "e/"+event, eventKey(event), n, false)
 }
 
 func renderFiler(res *mux.ResponseWriter, req *mux.Request) {
 	addr := req.GetVar("addr")
-	ids := indexOf(&byFiler, addr)
 	res.Write("# Recorded by " + esc(addr) + "\n\n")
-	if len(ids) == 0 {
+	n := total(filerKey(addr))
+	if n == 0 {
 		res.Write("_No receipts from this address._\n")
 		return
 	}
-	res.Write(strconv.Itoa(len(ids)) + " receipt(s), newest first.\n\n")
-	writeTable(res, pick(ids, false))
+	res.Write(strconv.Itoa(n) + " receipt(s), newest first.\n\n")
+	writePage(res, req, "a/"+addr, filerKey(addr), n, false)
 }
 
-func writeTable(res *mux.ResponseWriter, rs []*Receipt) {
-	res.Write("| # | Event | File | SHA-256 | Block |\n|---|---|---|---|---|\n")
-	for _, r := range rs {
-		id := strconv.Itoa(r.ID)
-		res.Write("| [" + id + "](:r/" + id + ") | " + r.Event + " | " + esc(r.Title) + " | `" + r.Hash[:12] + "…` | " + strconv.FormatInt(r.Height, 10) + " |\n")
+// writePage shows one page of a list and links to its neighbours (?page=N, 1-based).
+func writePage(res *mux.ResponseWriter, req *mux.Request, route, prefix string, n int, oldestFirst bool) {
+	pageNo := atoi(req.Query.Get("page"))
+	if pageNo < 1 {
+		pageNo = 1
 	}
-}
-
-// latest returns up to n receipts, newest first.
-func latest(n int) []*Receipt {
-	out := []*Receipt{}
-	for i := len(all) - 1; i >= 0 && len(out) < n; i-- {
-		out = append(out, all[i])
+	pages := (n + listLimit - 1) / listLimit
+	if pageNo > pages {
+		pageNo = pages
 	}
-	return out
-}
-
-// pick turns ids into receipts, capped at listLimit.
-// oldestFirst keeps index order; otherwise newest comes first.
-func pick(ids []int, oldestFirst bool) []*Receipt {
-	out := []*Receipt{}
-	for i := 0; i < len(ids) && len(out) < listLimit; i++ {
-		j := i
-		if !oldestFirst {
-			j = len(ids) - 1 - i
+	writeTable(res, page(prefix, (pageNo-1)*listLimit, listLimit, oldestFirst))
+	if pages > 1 {
+		res.Write("\nPage " + strconv.Itoa(pageNo) + " of " + strconv.Itoa(pages))
+		if pageNo > 1 {
+			res.Write(" · [previous](:" + route + "?page=" + strconv.Itoa(pageNo-1) + ")")
 		}
-		out = append(out, get(ids[j]))
+		if pageNo < pages {
+			res.Write(" · [next](:" + route + "?page=" + strconv.Itoa(pageNo+1) + ")")
+		}
+		res.Write("\n")
 	}
-	return out
+}
+
+func writeTable(res *mux.ResponseWriter, ids []int) {
+	res.Write("| # | Event | File | SHA-256 | Block |\n|---|---|---|---|---|\n")
+	for _, id := range ids {
+		r := get(id)
+		if r == nil {
+			continue
+		}
+		n := strconv.Itoa(r.ID)
+		res.Write("| [" + n + "](:r/" + n + ") | " + r.Event + " | " + esc(short(r.Title)) + " | `" + r.Hash[:12] + "…` | " + strconv.FormatInt(r.Height, 10) + " |\n")
+	}
+}
+
+// short cuts a title for table rows; the full title is on the receipt page.
+func short(s string) string {
+	runes := []rune(s)
+	if len(runes) <= titleShown {
+		return s
+	}
+	return string(runes[:titleShown]) + "…"
 }
 
 func stamp(r *Receipt) string {

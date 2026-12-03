@@ -27,6 +27,7 @@ const (
 	maxTitleLen = 100
 	maxNoteLen  = 200
 	hashLen     = 64
+	maxIDs      = 100 // cap for IDsForHash
 )
 
 // Receipt is one recorded hash.
@@ -42,12 +43,15 @@ type Receipt struct {
 	Time   time.Time // block time the receipt was recorded at
 }
 
+// State lives in avl trees, not slices: a write then touches O(log n)
+// nodes instead of re-saving a list that grows with every receipt.
 var (
-	all     []*Receipt // index = ID - 1
-	byEvent avl.Tree   // event -> []int
-	byHash  avl.Tree   // hash -> []int
-	byFiler avl.Tree   // filer address string -> []int
-	seen    avl.Tree   // filer|event|hash -> ID (blocks exact duplicates)
+	count    int
+	events   int // distinct events
+	receipts avl.Tree // padded id -> *Receipt
+	index    avl.Tree // "e:<event>/<padded id>", "h:<hash>/<padded id>", "a:<addr>/<padded id>" -> nil
+	totals   avl.Tree // same prefixes without the id -> int (count per event / hash / address)
+	seen     avl.Tree // filer|event|hash -> ID (blocks exact duplicates)
 )
 
 // Record stores a receipt and returns its ID.
@@ -71,8 +75,9 @@ func Record(cur realm, event, title, sha256Hex, note string) int {
 		panic("already recorded as receipt #" + strconv.Itoa(existing))
 	}
 
+	count++
 	r := &Receipt{
-		ID:     len(all) + 1,
+		ID:     count,
 		Event:  event,
 		Title:  title,
 		Hash:   hash,
@@ -82,11 +87,14 @@ func Record(cur realm, event, title, sha256Hex, note string) int {
 		Height: runtime.ChainHeight(),
 		Time:   time.Now(), // block time in Gno, not the caller's clock
 	}
-	all = append(all, r)
+	if total(eventKey(event)) == 0 {
+		events++
+	}
+	receipts.Set(padID(r.ID), r)
 	seen.Set(key, r.ID)
-	appendIndex(&byEvent, event, r.ID)
-	appendIndex(&byHash, hash, r.ID)
-	appendIndex(&byFiler, filer.String(), r.ID)
+	addIndex(eventKey(event), r.ID)
+	addIndex(hashKey(hash), r.ID)
+	addIndex(filerKey(filer.String()), r.ID)
 	return r.ID
 }
 
@@ -102,7 +110,7 @@ func Verify(id int, sha256Hex string) bool {
 
 // Count returns how many receipts exist.
 func Count() int {
-	return len(all)
+	return count
 }
 
 // Get returns one receipt's fields. ok is false when the id does not exist.
@@ -116,23 +124,59 @@ func Get(id int) (event, title, hash, note string, filer address, height int64, 
 
 // IDsForHash returns the receipt IDs that carry this hash, oldest first,
 // as a comma-separated string ("" when none).
+// It returns at most maxIDs entries.
 func IDsForHash(sha256Hex string) string {
-	return joinIDs(indexOf(&byHash, strings.ToLower(strings.TrimSpace(sha256Hex))))
+	return joinIDs(page(hashKey(strings.ToLower(strings.TrimSpace(sha256Hex))), 0, maxIDs, true))
 }
 
 func get(id int) *Receipt {
-	if id < 1 || id > len(all) {
-		return nil
+	r, _ := receipts.Get(padID(id)).(*Receipt)
+	return r
+}
+
+// padID makes ids sort as numbers inside avl string keys.
+func padID(id int) string {
+	s := strconv.Itoa(id)
+	for len(s) < 10 {
+		s = "0" + s
 	}
-	return all[id-1]
+	return s
 }
 
-func appendIndex(t *avl.Tree, key string, id int) {
-	t.Set(key, append(indexOf(t, key), id))
+func eventKey(event string) string { return "e:" + event }
+func hashKey(hash string) string   { return "h:" + hash }
+func filerKey(addr string) string  { return "a:" + addr }
+
+func addIndex(prefix string, id int) {
+	index.Set(prefix+"/"+padID(id), nil)
+	n, _ := totals.Get(prefix).(int)
+	totals.Set(prefix, n+1)
 }
 
-func indexOf(t *avl.Tree, key string) []int {
-	ids, _ := t.Get(key).([]int)
+func total(prefix string) int {
+	n, _ := totals.Get(prefix).(int)
+	return n
+}
+
+// page returns up to limit receipt ids under prefix, skipping the first skip.
+// oldestFirst walks ids upward; otherwise newest comes first.
+func page(prefix string, skip, limit int, oldestFirst bool) []int {
+	ids := []int{}
+	start, end := prefix+"/", prefix+"0" // '0' is the byte after '/'
+	walk := func(key string, _ interface{}) bool {
+		if skip > 0 {
+			skip--
+			return false
+		}
+		id, _ := strconv.Atoi(key[len(prefix)+1:])
+		ids = append(ids, id)
+		return len(ids) >= limit
+	}
+	if oldestFirst {
+		index.Iterate(start, end, walk)
+	} else {
+		index.ReverseIterate(start, end, walk)
+	}
 	return ids
 }
 
