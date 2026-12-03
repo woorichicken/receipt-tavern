@@ -32,6 +32,7 @@
     --accent: #86aaf9;        /* VT --bs-primary (dark) */
     --ok: #54ab98;            /* VT --bs-success (dark) */
     --bad: #ff5a50;           /* VT --bs-danger (dark) */
+    --warn: #f2b84b;          /* decided: amber for "after close", between ok and bad */
     --radius: 5.25px;         /* VT 0.375rem on a 14px root */
     --sans: "Source Sans", "Source Sans Pro", "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* decided: VT shows hashes in the sans */
@@ -120,6 +121,12 @@
   .receipt dt { color: var(--ink-3); }
   .receipt dd { margin: 0; word-break: break-word; }
   .receipt dd.mono { font: 12.5px/19px var(--mono); word-break: break-all; }
+  /* deadline chips: the verdict about time sits right under the receipt title, before the field rows */
+  .receipt .chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 12px 21px 4px; }
+  .chip { display: inline-flex; align-items: center; padding: 1px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card-head); color: var(--ink-2); font-size: 13px; line-height: 20px; white-space: nowrap; }
+  .chip.ok { color: var(--ok); border-color: var(--ok); font-weight: 600; }
+  .chip.late { color: var(--warn); border-color: var(--warn); font-weight: 600; }
+  .receipt .who { flex-basis: 100%; margin: 2px 0 0; color: var(--ink-3); font-size: 13px; line-height: 19px; }
   .note { color: var(--ink-3); font-size: 14px; }
   .note a { color: var(--accent); }
 
@@ -141,6 +148,7 @@
   main:has(.status .verdict) .receipt { margin-top: 21px; background: transparent; border: 0; border-radius: 0; }
   main:has(.status .verdict) .receipt h2 { padding: 12px 14px; background: transparent; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   main:has(.status .verdict) .receipt dl { padding: 10px 14px 14px; }
+  main:has(.status .verdict) .receipt .chips { padding: 12px 14px 2px; }
   main:has(.status .verdict) .receipt dt, main:has(.status .verdict) .receipt dd { border-top: 0; padding: 4px 0; }
   main:has(.status .verdict) .how { margin-top: 21px; }
   @media (min-width: 621px) {
@@ -227,7 +235,7 @@
   </label>
   <p class="fine" id="limits">
     A receipt proves the filer knew this exact file no later than the block it was recorded in. It does not prove the file was accepted.
-    · Realm <a id="realm-link" href="#">receipts/v3 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
+    · Realm <a id="realm-link" href="#">receipts/v4 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
   </p>
   <div class="row">
     <div class="omni">
@@ -251,7 +259,7 @@
 <script>
 // Change these three to point the page at another deployment.
 const RPC = 'https://rpc.onyx.testnets.gno.land:443';
-const REALM = 'gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v3';
+const REALM = 'gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v4';
 const GNOWEB = 'https://onyx.testnets.gno.land';
 const MAX_SHOWN = 5; // receipts drawn as cards; the rest are linked
 
@@ -286,9 +294,52 @@ async function qeval(expr) {
   return parseValues(atob(res.Data));
 }
 
+// An event may have a fixed deadline (set once, by whoever opened it). One lookup per event.
+const events = new Map();
+function getEvent(slug) {
+  if (!events.has(slug)) {
+    // slug is safe inside the expression: the realm only allows a-z, 0-9 and '-'
+    events.set(slug, qeval(`EventInfo("${slug}")`).then(([title, note, opener, deadline, , , , ok]) =>
+      ok === 'true' ? { title, note, opener, deadline: Number(deadline) } : null));
+  }
+  return events.get(slug);
+}
+
 async function getReceipt(id) {
   const [event, title, hash, note, filer, height, unix, ok] = await qeval(`Get(${id})`);
-  return ok === 'true' ? { id, event, title, hash, note, filer, height, time: new Date(Number(unix) * 1000) } : null;
+  if (ok !== 'true') return null;
+  return { id, event, title, hash, note, filer, height, unix: Number(unix), time: new Date(Number(unix) * 1000), ev: await getEvent(event) };
+}
+
+const utc = (date) => `${date.toISOString().replace('T', ' ').slice(0, 16)} UTC`;
+
+// Same wording as the realm: rounds up, so one second late is still late.
+function lateBy(sec) {
+  let mins = Math.ceil(sec / 60);
+  const days = Math.floor(mins / 1440); mins -= days * 1440;
+  const hours = Math.floor(mins / 60); mins -= hours * 60;
+  if (days) return `${days}d ${hours}h`;
+  if (hours) return `${hours}h ${mins}m`;
+  return `${mins}m`;
+}
+
+function deadlineChips(r) {
+  const box = el('div', { className: 'chips' });
+  if (!r.ev) {
+    box.append(el('span', { className: 'chip' }, 'No deadline on this event'), el('span', { className: 'chip' }, `block ${r.height}`));
+    return box;
+  }
+  const onTime = r.unix <= r.ev.deadline;
+  box.append(
+    onTime
+      ? el('span', { className: 'chip ok' }, '✓ Before close')
+      : el('span', { className: 'chip late' }, `⏰ After close · ${lateBy(r.unix - r.ev.deadline)} late`),
+    el('span', { className: 'chip' }, `closes ${utc(new Date(r.ev.deadline * 1000))}`),
+    el('span', { className: 'chip' }, `block ${r.height}`),
+  );
+  const who = `Deadline set by ${r.ev.opener}, who opened this event. This page cannot tell whether that address is the organizer.`;
+  box.append(el('p', { className: 'who' }, r.ev.note ? `${who} Opener's note (self-declared): ${r.ev.note}` : who));
+  return box;
 }
 
 function el(tag, attrs = {}, ...children) {
@@ -305,10 +356,10 @@ function receiptCard(r) {
   add('File', r.title);
   add('SHA-256', r.hash, true);
   add('Recorded by', r.filer, true);
-  add('Recorded at', `block ${r.height} · ${r.time.toISOString().replace('T', ' ').slice(0, 16)} UTC`);
+  add('Recorded at', `block ${r.height} · ${utc(r.time)}`);
   if (r.note) add('Note (self-declared)', r.note);
   add('On chain', el('a', { href: pageUrl(`r/${r.id}`), target: '_blank', rel: 'noopener' }, `receipt #${r.id} on gnoweb`));
-  return el('article', { className: 'receipt' }, el('h2', {}, `Receipt #${r.id}`), dl);
+  return el('article', { className: 'receipt' }, el('h2', {}, `Receipt #${r.id}`), deadlineChips(r), dl);
 }
 
 function verdict(kind, title, detail) {
