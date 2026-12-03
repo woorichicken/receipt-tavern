@@ -147,4 +147,12 @@ func TestHomeShowsLatestTenOnly(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(home, "[12](:r/12)"), "newest is shown")
 	uassert.False(t, strings.Contains(home, "[2](:r/2)"), "older than the latest ten is not shown")
 	uassert.True(t, len(home) < 4000, "home page stays under gnomcp's render cap")
+
+	for i := 12; i < 25; i++ {
+		testing.SetRealm(testing.NewUserRealm(alice))
+		Record(cross(cur), "e"+strings.Repeat("x", i), "file", helloHash, "")
+	}
+	home = Render("")
+	uassert.True(t, strings.Contains(home, "… and 5 more."), "events list is capped at 20")
+	uassert.True(t, len(home) < 4000, "still under the cap with 25 events")
 }

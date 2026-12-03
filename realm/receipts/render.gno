@@ -10,6 +10,7 @@ import (
 const (
 	homeLatest = 10 // receipts on the home page
 	listLimit  = 30 // receipts on an event / address / hash page
+	homeEvents = 20 // events listed on the home page
 )
 
 var router *mux.Router
@@ -46,10 +47,15 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 	writeTable(res, latest(homeLatest))
 
 	res.Write("\n## Events\n\n")
+	shown := 0
 	byEvent.Iterate("", "", func(key string, value interface{}) bool {
 		res.Write("- [" + key + "](:e/" + key + ") · " + strconv.Itoa(len(value.([]int))) + "\n")
-		return false
+		shown++
+		return shown >= homeEvents // stop early so the page stays small
 	})
+	if byEvent.Size() > homeEvents {
+		res.Write("- … and " + strconv.Itoa(byEvent.Size()-homeEvents) + " more. Open `:e/<event>` directly.\n")
+	}
 }
 
 func renderReceipt(res *mux.ResponseWriter, req *mux.Request) {
