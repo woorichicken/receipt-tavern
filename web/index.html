@@ -131,9 +131,12 @@
   main:has(.status .verdict) .drop { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 21px; margin-top: 0; padding: 14px 21px; border-color: var(--line); }
   main:has(.status .verdict) .drop strong, main:has(.status .verdict) .drop .btn { margin: 0; }
   main:has(.status .verdict) .row { margin-top: 14px; }
-  main:has(.status .verdict) .status { margin-top: 21px; }
+  main:has(.status .verdict) .status { margin-top: 0; }
+  /* report order, like the reference's file report: result first, then tabs and the table, and the drop strip for the next file last */
   main:has(.status .verdict) footer { order: 10; }
-  main:has(.status .verdict) .fine { order: 11; }
+  main:has(.status .verdict) .drop { order: 11; margin-top: 28px; }
+  main:has(.status .verdict) .row { order: 12; }
+  main:has(.status .verdict) .fine { order: 13; }
   @media (min-width: 900px) {
     /* the reference puts a score ring in a narrow card left of the header card: the verdict glyph plays that part */
     main:has(.status .verdict) .status { display: grid; grid-template-columns: 200px 1fr; column-gap: 21px; align-items: start; }
@@ -180,6 +183,9 @@
     .receipt dt, .receipt dd { padding: 8px 0; }
     .receipt dd.mono { font-size: 12px; line-height: 17px; }
     .fine { color: var(--ink-2); font-size: 12px; line-height: 18px; }
+    /* first screen on a phone: the drop box and its one caption only; the optional field drops below the steps like the reference's API strip */
+    main:not(:has(.status .verdict)) footer { order: 10; }
+    main:not(:has(.status .verdict)) .row { order: 11; margin-top: 0; }
   }
 </style>
 </head>
