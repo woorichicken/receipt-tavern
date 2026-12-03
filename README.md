@@ -132,6 +132,8 @@ git clone <this repository> receipt-tavern && cd receipt-tavern
 git archive --format=tar submission-1 | shasum -a 256
 ```
 
+The tag is the submission. Commits after it on `main` only add the receipt number and links to this README; they are not part of the bundle.
+
 Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
 
 ## Limits

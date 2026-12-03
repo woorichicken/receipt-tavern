@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # End-to-end check of web/index.html against the live realm on Onyx, in a headless browser.
-# usage: scripts/e2e.sh <a file that has a receipt> <its receipt number>
+# usage: scripts/e2e.sh <a file that has a receipt> <its receipt number> [deadline chip text, e.g. "Before close"]
 # Needs agent-browser and python3. Reads the chain only; it never writes to it.
 set -u
 FILE="${1:?file with a receipt}"
 ID="${2:?receipt number}"
+CHIP="${3:-No deadline on this event}" # the chip the receipt's event should show
 PORT="${PORT:-8765}"
 SHOTS="${SHOTS:-/tmp/receipt-tavern-e2e}"
 export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-receipt-tavern-e2e}"
@@ -44,6 +45,7 @@ check() {
 
 agent-browser set viewport 1440 900 >/dev/null || { echo "FAIL could not set 1440 width"; exit 1; }
 check found          ""     "$FILE"    "for this file"
+check deadline-chip  "$ID"  "$FILE"    "$CHIP"
 check match-by-id    "$ID"  "$FILE"    "Match: this is the file on receipt #$ID"
 check one-byte       "$ID"  "$CHANGED" "No match with receipt #$ID"
 check no-receipt     ""     "$CHANGED" "No receipt carries this file"
