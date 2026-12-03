@@ -77,11 +77,12 @@
   .row input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
 
   .status { margin-top: 28px; }
-  .verdict { padding: 14px 21px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); font-size: 16px; line-height: 24px; font-weight: 600; }
+  /* verdict + hash line read as one card, like the report header on the reference: the verdict is the card head, the hash line its body */
+  .verdict { padding: 14px 21px; background: var(--card-head); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
   .verdict.ok { color: var(--ok); }
   .verdict.no { color: var(--bad); }
   .verdict small { display: block; margin-top: 2px; font-size: 14px; line-height: 21px; font-weight: 400; color: var(--ink-2); }
-  .hash { margin-top: 14px; font: 13px/19px var(--mono); word-break: break-all; color: var(--ink-3); }
+  .hash { margin: 0; padding: 14px 21px; background: var(--card); border: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); font: 13px/19px var(--mono); word-break: break-all; color: var(--ink); }
   .receipt { margin-top: 21px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .receipt h2 { margin: 0; padding: 14px 21px; background: var(--card-head); font: 600 14px/21px var(--sans); }
   .receipt dl { display: grid; grid-template-columns: 10em 1fr; gap: 0 14px; margin: 0; padding: 0 21px; }
@@ -92,6 +93,12 @@
   .receipt dd.mono { font: 12.5px/19px var(--mono); word-break: break-all; }
   .note { color: var(--ink-3); font-size: 14px; }
   .note a { color: var(--accent); }
+
+  /* once a result is on screen, fold the intro away so the result starts near the top (phone first) */
+  main:has(.status .verdict) header p, main:has(.status .verdict) .drop svg { display: none; }
+  main:has(.status .verdict) .drop { padding: 21px; }
+  main:has(.status .verdict) .tab { margin-top: 28px; }
+  main:has(.status .verdict) header h1 { font-size: 34px; line-height: 40px; }
 
   footer { margin-top: 56px; padding: 28px 0 56px; border-top: 1px solid var(--line); }
   .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
