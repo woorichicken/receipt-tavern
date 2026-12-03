@@ -45,7 +45,12 @@
   .nav { height: 50px; background: var(--nav); display: flex; align-items: center; gap: 10px; padding: 0 10px; }
   .nav img { width: 34px; height: 34px; display: block; }
   .nav b { display: none; font-weight: 600; font-size: 16px; letter-spacing: .02em; }
-  .nav .net { margin-left: auto; color: var(--ink-3); font-size: 12px; line-height: 18px; white-space: nowrap; }
+  .nav a { color: var(--ink-2); text-decoration: none; }
+  .nav .burger { display: none; color: var(--ink); }
+  .nav .links { display: flex; gap: 28px; margin-left: auto; padding-right: 21px; }
+  .nav .links a:hover { color: var(--accent); }
+  .menu { display: none; }
+  .nav .net { color: var(--ink-3); font-size: 12px; line-height: 18px; white-space: nowrap; }
 
   /* Phone: the receipt-number field sits in the tip strip under the drop box.
      Wide screens: the same field is lifted into the top bar, where the reference puts its search box. */
@@ -124,6 +129,12 @@
   main:has(.status .verdict) footer { order: 10; }
   main:has(.status .verdict) .fine { order: 11; }
   @media (min-width: 900px) {
+    /* the reference puts a score ring in a narrow card left of the header card: the verdict glyph plays that part */
+    main:has(.status .verdict) .status { display: grid; grid-template-columns: 200px 1fr; column-gap: 21px; align-items: start; }
+    main:has(.status .verdict) .status > * { grid-column: 2; }
+    main:has(.status .verdict) .status::before { content: ""; grid-column: 1; grid-row: 1 / span 2; align-self: stretch; border-radius: var(--radius); background: var(--card); }
+    main:has(.status .verdict) .status::after { content: "\2713"; grid-column: 1; grid-row: 1 / span 2; align-self: center; justify-self: center; width: 100px; height: 100px; border: 8px solid var(--ok); border-radius: 50%; color: var(--ok); font-size: 44px; line-height: 84px; text-align: center; }
+    main:has(.status .verdict.no) .status::after { content: "\2715"; border-color: var(--bad); color: var(--bad); }
     /* the reference puts a narrow card left of the detail card: the receipt head plays that part */
     main:has(.status .verdict) .receipt { display: grid; grid-template-columns: 200px 1fr; }
     main:has(.status .verdict) .receipt h2 { display: flex; align-items: center; justify-content: center; padding: 21px; border-right: 1px solid var(--line); font-size: 20px; line-height: 28px; }
@@ -138,10 +149,14 @@
   .how div { color: var(--ink-2); }
 
   @media (max-width: 620px) {
-    .nav b { display: inline; }
+    .nav b { display: inline; margin-right: auto; }
+    .nav .burger { display: block; padding: 6px; margin-left: -2px; }
+    .nav .links { display: none; }
+    .menu:target { display: block; position: absolute; top: 50px; left: 0; right: 0; z-index: 5; background: var(--nav); border-top: 1px solid var(--line); box-shadow: 0 8px 16px rgba(0,0,0,.4); }
+    .menu a { display: block; padding: 14px 21px; color: var(--ink); text-decoration: none; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; border-bottom: 1px solid var(--line); }
     .hero { display: none; }
     main { padding: 21px 7px 0; }
-    header h1 { margin-top: 0; font-size: 28px; line-height: 34px; }
+    header h1 { margin-top: 0; font-size: 24px; line-height: 30px; }
     header p { margin-top: 10px; }
     .tabs { margin-top: 28px; }
     .tabs a { font-size: 12px; padding: 14px 0; }
@@ -156,10 +171,13 @@
 </head>
 <body>
 <nav class="nav">
+  <a class="burger" href="#menu" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg></a>
   <img src="logo.svg" alt="">
   <b>Receipt Tavern</b>
+  <span class="links"><a href="#how">How it works</a><a href="#limits">Limits</a></span>
   <span class="net">Gno.land · Onyx testnet</span>
 </nav>
+<div class="menu" id="menu"><a href="#top">File</a><a href="#how">How it works</a><a href="#limits">Limits</a></div>
 <main id="top">
   <header>
     <div class="hero"><img src="logo.svg" alt=""><span>Receipt Tavern</span></div>
