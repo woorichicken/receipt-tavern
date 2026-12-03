@@ -45,14 +45,21 @@ type Receipt struct {
 
 // State lives in avl trees, not slices: a write then touches O(log n)
 // nodes instead of re-saving a list that grows with every receipt.
+// Each event, hash and address gets its own small bucket, so a Record
+// walks one big tree (receipts) plus a few small ones.
 var (
 	count    int
-	events   int // distinct events
+	events   int      // distinct events
 	receipts avl.Tree // padded id -> *Receipt
-	index    avl.Tree // "e:<event>/<padded id>", "h:<hash>/<padded id>", "a:<addr>/<padded id>" -> nil
-	totals   avl.Tree // same prefixes without the id -> int (count per event / hash / address)
-	seen     avl.Tree // filer|event|hash -> ID (blocks exact duplicates)
+	buckets  avl.Tree // "e:<event>", "h:<hash>", "a:<addr>" -> *bucket
 )
+
+// bucket lists the receipts that share one event, hash or address.
+type bucket struct {
+	count int
+	ids   avl.Tree // padded id -> nil
+	seen  avl.Tree // hash buckets only: filer|event -> ID (blocks exact duplicates)
+}
 
 // Record stores a receipt and returns its ID.
 // The same filer cannot record the same hash twice under the same event.
@@ -70,8 +77,11 @@ func Record(cur realm, event, title, sha256Hex, note string) int {
 	mustText("note", note, 0, maxNoteLen)
 	mustHash(hash)
 
-	key := filer.String() + "|" + event + "|" + hash
-	if existing, ok := seen.Get(key).(int); ok {
+	// Duplicates are checked inside the hash's own bucket: it is small,
+	// so the check stays cheap however many receipts exist overall.
+	hb := bucketFor(hashKey(hash))
+	dupKey := filer.String() + "|" + event
+	if existing, ok := hb.seen.Get(dupKey).(int); ok {
 		panic("already recorded as receipt #" + strconv.Itoa(existing))
 	}
 
@@ -91,7 +101,7 @@ func Record(cur realm, event, title, sha256Hex, note string) int {
 		events++
 	}
 	receipts.Set(padID(r.ID), r)
-	seen.Set(key, r.ID)
+	hb.seen.Set(dupKey, r.ID)
 	addIndex(eventKey(event), r.ID)
 	addIndex(hashKey(hash), r.ID)
 	addIndex(filerKey(filer.String()), r.ID)
@@ -147,35 +157,49 @@ func eventKey(event string) string { return "e:" + event }
 func hashKey(hash string) string   { return "h:" + hash }
 func filerKey(addr string) string  { return "a:" + addr }
 
+func bucketFor(prefix string) *bucket {
+	b, _ := buckets.Get(prefix).(*bucket)
+	if b == nil {
+		b = &bucket{}
+		buckets.Set(prefix, b)
+	}
+	return b
+}
+
 func addIndex(prefix string, id int) {
-	index.Set(prefix+"/"+padID(id), nil)
-	n, _ := totals.Get(prefix).(int)
-	totals.Set(prefix, n+1)
+	b := bucketFor(prefix)
+	b.ids.Set(padID(id), nil)
+	b.count++
 }
 
 func total(prefix string) int {
-	n, _ := totals.Get(prefix).(int)
-	return n
+	if b, ok := buckets.Get(prefix).(*bucket); ok {
+		return b.count
+	}
+	return 0
 }
 
 // page returns up to limit receipt ids under prefix, skipping the first skip.
 // oldestFirst walks ids upward; otherwise newest comes first.
 func page(prefix string, skip, limit int, oldestFirst bool) []int {
 	ids := []int{}
-	start, end := prefix+"/", prefix+"0" // '0' is the byte after '/'
+	b, ok := buckets.Get(prefix).(*bucket)
+	if !ok {
+		return ids
+	}
 	walk := func(key string, _ interface{}) bool {
 		if skip > 0 {
 			skip--
 			return false
 		}
-		id, _ := strconv.Atoi(key[len(prefix)+1:])
+		id, _ := strconv.Atoi(key)
 		ids = append(ids, id)
 		return len(ids) >= limit
 	}
 	if oldestFirst {
-		index.Iterate(start, end, walk)
+		b.ids.Iterate("", "", walk)
 	} else {
-		index.ReverseIterate(start, end, walk)
+		b.ids.ReverseIterate("", "", walk)
 	}
 	return ids
 }

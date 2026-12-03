@@ -53,9 +53,9 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 
 	res.Write("\n## Events\n\n")
 	shown := 0
-	totals.Iterate("e:", "e;", func(key string, value interface{}) bool { // ';' is the byte after ':'
+	buckets.Iterate("e:", "e;", func(key string, value interface{}) bool { // ';' is the byte after ':'
 		event := key[2:]
-		res.Write("- [" + event + "](:e/" + event + ") · " + strconv.Itoa(value.(int)) + "\n")
+		res.Write("- [" + event + "](:e/" + event + ") · " + strconv.Itoa(value.(*bucket).count) + "\n")
 		shown++
 		return shown >= homeEvents // stop early so the page stays small
 	})
