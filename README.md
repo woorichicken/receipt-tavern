@@ -71,7 +71,7 @@ gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/
 
 `Open` works only before the event's first receipt, and only once. Nobody can move the deadline later, the opener included. From then on each receipt under the event shows **✅ Before close** or **⏰ After close, 3h 12m late**, and the event page counts both. Anyone can open an event name first, so the event page always starts with the opener's address and asks you to check that the organizer published it.
 
-We opened `gnome-tavern-hackathon-2026` ourselves, as participants, with the deadline from the hackathon's public rules (December 18, 01:00 UTC). Its page and its note say that we are not the organizer. The receipt for our own submission to this hackathon is under that event: [`:e/gnome-tavern-hackathon-2026`](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v4:e/gnome-tavern-hackathon-2026).
+We opened `gnome-tavern-hackathon-2026` ourselves, as participants, with the deadline from the hackathon's public rules (December 18, 01:00 UTC). Its page and its note say that we are not the organizer. When we submit, our agent records the hash of our own submission bundle under that event, so it shows up there: [`:e/gnome-tavern-hackathon-2026`](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v4:e/gnome-tavern-hackathon-2026). The bundle is `git archive` of a tagged commit of this repository; see [Check our own submission](#check-our-own-submission).
 
 ## Realm API
 
@@ -120,6 +120,24 @@ On Onyx, a new package is parked until the package checks pass. Each of our depl
 v1, v2 and v3 are still on chain with their own demo receipts. v4 is the live version and the only one with deadlines. [docs/gas.md](docs/gas.md) shows why the storage layout changed, and what a deadline adds to each Record (about 0.97M gas), measured per call.
 
 `scripts/mcp-call.mjs` is a tiny MCP stdio client. It calls the same gnomcp tools from a script, which is how the demo receipts above were written.
+
+## Check our own submission
+
+Our hackathon submission is the git tag `submission-1` of this repository. Its bundle is the tar that `git archive` makes from that tag, and the receipt under `gnome-tavern-hackathon-2026` holds that tar's SHA-256:
+
+```bash
+git clone <this repository> receipt-tavern && cd receipt-tavern
+git archive --format=tar submission-1 | shasum -a 256
+```
+
+Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
+
+## Limits
+
+- **Event names are first come, first served, both ways.** Anyone can open a name before the organizer does, which is why the event page leads with the opener's address. And once anyone records a receipt under a name, that name can no longer be opened at all. An organizer who wants a deadline should open the event before announcing its name.
+- **Block time, not wall-clock time.** "Before close" compares the block's timestamp with the deadline. A receipt sent seconds before the deadline can land in a later block.
+- **A receipt is not an acceptance.** It shows the filer knew the file by that block. Only the organizer can say what they received.
+- **Testnet.** Everything here runs on Onyx (`onyx-1`), a test network.
 
 ## How this differs from Sealbook
 
