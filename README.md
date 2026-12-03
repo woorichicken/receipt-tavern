@@ -2,9 +2,9 @@
 
 **Public receipts for the files you send.** An AI agent records a file's SHA-256 on Gno.land through [gnomcp](https://github.com/gnoverse/gno-mcp). Anyone who holds the same file can hash it again and check it against the receipt on gnoweb. The file itself never goes on chain. An event can carry a fixed deadline, and then every receipt also shows whether it was recorded before or after close.
 
-- Realm (Onyx testnet `onyx-1`): `gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5`
-- Live page: https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5
-- Submission box that reads the verdict: `gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v1` ([page](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v1))
+- Realm (Onyx testnet `onyx-1`): `gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6`
+- Live page: https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6
+- Submission box that reads the verdict: `gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v2` ([page](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v2))
 
 ## Why
 
@@ -28,7 +28,7 @@ Receipt Tavern puts that hash in a public, append-only realm. One link shows the
 shasum -a 256 my-entry.pdf          # or sha256sum
 ```
 
-Then open `…/receipts/v5:h/<hash>` on gnoweb. It lists every receipt that carries this hash, oldest first. To compare against one receipt, open `…/receipts/v5:v/<id>/<hash>`, which shows ✅ Match or ❌ No match.
+Then open `…/receipts/v6:h/<hash>` on gnoweb. It lists every receipt that carries this hash, oldest first. To compare against one receipt, open `…/receipts/v6:v/<id>/<hash>`, which shows ✅ Match or ❌ No match.
 
 Or open `web/index.html` in a browser and drop the file on it. The page hashes the file locally, sends only the hash to the public RPC, and draws each matching receipt.
 
@@ -55,7 +55,7 @@ The agent hashes the file locally, then calls `gno_call` → `Record(event, titl
 Without an agent, the same call works from gnokey:
 
 ```bash
-gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5 \
+gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6 \
   -func Record -args "<event>" -args "<title>" -args "<sha256>" -args "<note>" \
   -gas-fee 60000ugnot -gas-wanted 30000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 -broadcast <your-key>
@@ -64,7 +64,7 @@ gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/
 ### 3. Give an event a deadline
 
 ```bash
-gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5 \
+gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6 \
   -func Open -args "<event>" -args "<title>" -args "<note>" -args "<deadline, unix seconds>" \
   -gas-fee 30000ugnot -gas-wanted 15000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 -broadcast <your-key>
@@ -72,16 +72,16 @@ gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/
 
 `Open` works only before the event's first receipt, and only once. Nobody can move the deadline later, the opener included. From then on each receipt under the event shows **✅ Before close** or **⏰ After close, 3h 12m late**, and the event page counts both. Anyone can open an event name first, so the event page always starts with the opener's address and asks you to check that the organizer published it.
 
-We opened `gnome-tavern-hackathon-2026` ourselves, as participants, with the deadline from the hackathon's public rules (December 18, 01:00 UTC). Its page and its note say that we are not the organizer. When we submit, our agent records the hash of our own submission bundle under that event, so it shows up there: [`:e/gnome-tavern-hackathon-2026`](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5:e/gnome-tavern-hackathon-2026). The bundle is `git archive` of a tagged commit of this repository; see [Check our own submission](#check-our-own-submission).
+We opened `gnome-tavern-hackathon-2026` ourselves, as participants, with the deadline from the hackathon's public rules (December 18, 01:00 UTC). Its page and its note say that we are not the organizer. When we submit, our agent records the hash of our own submission bundle under that event, so it shows up there: [`:e/gnome-tavern-hackathon-2026`](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:e/gnome-tavern-hackathon-2026). The bundle is `git archive` of a tagged commit of this repository; see [Check our own submission](#check-our-own-submission).
 
-The late demo event: to show ⏰ After close with a real file, we also opened [`receipt-tavern-late-demo`](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5:e/receipt-tavern-late-demo). **It is for the demo only. We set its deadline ourselves (2026-12-03 09:52 UTC), and it is not a real hackathon deadline.** Its page says the same. After that deadline our agent records the same submission bundle there, so the one file has a ✅ receipt under the hackathon event and a ⏰ receipt under the demo event.
+The late demo event: to show ⏰ After close with a real file, we also opened [`receipt-tavern-late-demo`](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6:e/receipt-tavern-late-demo). **It is for the demo only. We set its deadline ourselves (2026-12-03 11:00 UTC), and it is not a real hackathon deadline.** Its page says the same. After that deadline our agent records the same submission bundle there, so the one file has a ✅ receipt under the hackathon event and a ⏰ receipt under the demo event.
 
 ### 4. Let another realm use the verdict: the submission box
 
-`submitbox/v1` is a second realm that only reads `receipts/v5`. You hand it a receipt number, and it keeps it as your entry for that receipt's event:
+`submitbox/v2` is a second realm that only reads `receipts/v6`. You hand it a receipt number, and it keeps it as your entry for that receipt's event:
 
 ```bash
-gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v1 \
+gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v2 \
   -func Submit -args "<receipt #>" -gas-fee 30000ugnot -gas-wanted 15000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 -broadcast <your-key>
 ```
@@ -106,15 +106,13 @@ Render routes: `""` home · `r/<id>` receipt · `v/<id>/<hash>` match check · `
 
 ## Live demo data
 
-These receipts are real, not seeded. They hold the hashes of three files our team sent to the Artefact AI Film Festival (film *One Bar*) on 2026-11-29. That submission time is the filer's own claim, so the page labels the note *self-declared*. The receipts were recorded on 2026-12-03 by a gnomcp agent key. That festival event has no deadline in the realm, because we are not its organizer and its deadline had passed. Receipts #4 and #5 are our own submission bundle; see [Check our own submission](#check-our-own-submission).
+These receipts are real, not seeded. They hold the hashes of three files our team sent to the Artefact AI Film Festival (film *One Bar*) on 2026-11-29. That submission time is the filer's own claim, so the page labels the note *self-declared*. A gnomcp agent key first recorded them on `receipts/v5` (#1 to #3) and recorded the same three files again on `receipts/v6` on 2026-12-03; each v6 note names its v5 receipt. That festival event has no deadline in the realm, because we are not its organizer and its deadline had passed. The receipts for our own submission bundle come after these; see [Check our own submission](#check-our-own-submission).
 
 | # | File | SHA-256 | Block |
 |---|---|---|---|
-| 1 | One Bar - synopsis.txt | `f1f6ae15…4d81ed` | 1592911 |
-| 2 | One Bar - production journal (PDF) | `b1dd4cf6…559d1fd` | 1592913 |
-| 3 | One Bar - recipe (PDF) | `7103f259…a905430b` | 1592914 |
-| 4 | receipt-tavern submission-1 (git archive tar) | `80d6f5c2…66c88ba9` | 1593284 |
-| 5 | the same bundle, under the late demo event | `80d6f5c2…66c88ba9` | 1593324 |
+| 1 | One Bar - synopsis.txt | `f1f6ae15…4d81ed` | 1594178 |
+| 2 | One Bar - production journal (PDF) | `b1dd4cf6…559d1fd` | 1594181 |
+| 3 | One Bar - recipe (PDF) | `7103f259…a905430b` | 1594182 |
 
 ## Develop
 
@@ -127,43 +125,34 @@ gno lint ./receipts ./submitbox
 
 `realm/gnowork.toml` makes the two folders one workspace, so the submission box tests run against the local receipts code.
 
-Deploy (package paths are immutable on Gno.land, so a new version goes to a new path, e.g. `receipts/v6`):
+Deploy (package paths are immutable on Gno.land, so a new version goes to a new path, e.g. `receipts/v7`):
 
 ```bash
-gnokey maketx addpkg -pkgpath gno.land/r/<your-g1>/receipts/v6 -pkgdir realm/receipts \
+gnokey maketx addpkg -pkgpath gno.land/r/<your-g1>/receipts/v7 -pkgdir realm/receipts \
   -gas-fee 140000ugnot -gas-wanted 70000000 -max-deposit 10000000ugnot \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 -broadcast <key>
 ```
 
 On Onyx, a new package is parked until the package checks pass. Each of our deploys was enabled automatically within about a minute. For v5 (block 1592878), a call sent inside that minute failed with an internal error, and the same call worked when sent again.
 
-v1 to v4 are still on chain with their own demo receipts. v5 is the live version. It differs from v4 in one way that matters: v4 wrote links such as `(:r/3)`, which gnoweb shows as plain text, so v5 writes every link as an absolute path. A test now fails if any page has a relative link. [docs/gas.md](docs/gas.md) shows why the storage layout changed, and what a deadline adds to each Record (about 0.97M gas), measured per call.
+v1 to v5 are still on chain with their own receipts. v6 is the live version. v5 started writing every link as an absolute path, because v4's links such as `(:r/3)` show as plain text on gnoweb; a test fails if any page has a relative link. v6 changes how lists read on a phone: one line per receipt instead of a table (a table's block column wrapped at 390 px), the verdict in words on each line (✅ before close / ⏰ after close), and the event name and hash prefix on each home-page line, so two receipts for the same file under different events can be told apart. A test checks that the same file under two events reads apart. [docs/gas.md](docs/gas.md) shows why the storage layout changed, and what a deadline adds to each Record (about 0.97M gas), measured per call.
 
-`scripts/e2e.sh <file> <receipt #>` opens `web/index.html` in a headless browser against the live realm. It checks a match, a one-byte change, a missing receipt, an unknown number, `#3` and non-numbers in the receipt field, an empty file, a re-check when the number changes, choosing the same file twice, an RPC failure and the phone width. It only reads the chain. Set `OTHER_ID` to a receipt for a different file to also check the "this file matches receipt #N instead" message.
+`scripts/e2e.sh <file> <receipt #>` opens `web/index.html` in a headless browser against the live realm. It checks a match, a one-byte change (and that the card under that red verdict is greyed and says it holds a different file), a missing receipt and its README link, a number typed before any file, an unknown number (which still names the receipts that do carry the file), `#3` and non-numbers in the receipt field, an empty file, a re-check when the number changes, choosing the same file twice, an RPC failure, and at phone width that both the verdict and the field being typed in stay on screen. It only reads the chain. Set `OTHER_ID` to a receipt for a different file to also check the "this file matches receipt #N instead" message.
 
 `scripts/mcp-call.mjs` is a tiny MCP stdio client. It calls the same gnomcp tools from a script, which is how the demo receipts above were written.
 
 ## Check our own submission
 
-Our hackathon submission is the git tag `submission-1` of this repository. Its bundle is the tar that `git archive` makes from that tag, and the receipt under `gnome-tavern-hackathon-2026` holds that tar's SHA-256:
+Our hackathon submission is the git tag `submission-2` of this repository. Its bundle is the tar that `git archive` makes from that tag, and a receipt under `gnome-tavern-hackathon-2026` on `receipts/v6` holds that tar's SHA-256:
 
 ```bash
-git clone <this repository> receipt-tavern && cd receipt-tavern
-git archive --format=tar submission-1 | shasum -a 256
+git clone https://github.com/woorichicken/receipt-tavern && cd receipt-tavern
+git archive --format=tar submission-2 | shasum -a 256
 ```
 
-The tag is the submission. Commits after it on `main` add the receipt numbers, links and screenshots of the recorded receipts, plus fixes to the test scripts; they are not part of the bundle. Any change to realm or web code goes into a new tag. If we change anything in the bundle before the deadline, we tag `submission-2`, record its hash as a new receipt, and list it here. The latest tag recorded before close is the one we stand behind.
+**History.** Receipts #4 and #5 on `receipts/v5` are the record of our first bundle, `submission-1`. Two reviews and a user test then found screen defects in it: block numbers that wrapped at phone width, a table header that broke, receipts #4 and #5 that looked alike on the home page, and a green stamp under a red "not this file" verdict. We fixed them in `receipts/v6`, `submitbox/v2` and the web page, and tagged `submission-2`. The current bundle is `submission-2`. `submission-1` and its v5 receipts stay on chain unchanged.
 
-The bundle's SHA-256 is `80d6f5c2f7dc0b765029067c15ec6f81342f985507f138986a5f565666c88ba9` (665,600 bytes). Hash the tag, not `main`: `main` has later README commits, so `git archive main` gives a different hash by design. Our gnomcp agent recorded it twice, on 2026-12-03:
-
-| Receipt | Event | Verdict | Block |
-|---|---|---|---|
-| [#4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5:r/4) | `gnome-tavern-hackathon-2026` (deadline 2026-12-18 01:00 UTC, from the public rules) | ✅ Before close | 1593284 |
-| [#5](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5:r/5) | `receipt-tavern-late-demo` (demo only, deadline set by us, not a real hackathon deadline) | ⏰ After close, 1m late | 1593324 |
-
-The same agent then handed both receipts to the submission box. It [kept #4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v1:e/gnome-tavern-hackathon-2026) and refused #5 with `receipt #5 was recorded after receipt-tavern-late-demo closed` (gnomcp stopped it at simulation, so no transaction was sent).
-
-![The bundle dropped on the web page: receipt #4 before close, receipt #5 after close](demo/submission-before-and-after.png)
+The tag is the submission. Commits after it on `main` add the receipt numbers, links and screenshots of the recorded receipts, plus fixes to the test scripts; they are not part of the bundle. A file cannot hold its own hash, so the bundle's SHA-256 and its receipt numbers are added in the commit right after the tag. Any change to realm or web code goes into a new tag, recorded as a new receipt. The latest tag recorded before close is the one we stand behind. Hash the tag, not `main`: `main` has later README commits, so `git archive main` gives a different hash by design.
 
 Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
 

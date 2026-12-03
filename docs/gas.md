@@ -45,3 +45,17 @@ v5 changes only how pages are written (absolute links, list layout). Measured on
 | `Record` #1, #2, #3 (event without a deadline, gnomcp agent key) | 9,524,720 · 11,580,010 · 12,886,200 |
 
 The three Records cost 0.13M to 0.14M more than the same three on v4 (9.39M, 11.44M, 12.75M). The v5 package is larger; we have not measured whether that is the whole cause.
+
+## v6: one line per receipt, and the submission box v2
+
+v6 changes only how pages are written (one line per receipt instead of tables). `submitbox/v2` is `submitbox/v1` pointed at `receipts/v6`, with the same change to its list. Measured on Onyx, 2026-12-03:
+
+| Call | Gas used |
+|---|---:|
+| Deploy `receipts/v6` | 52,821,781 |
+| Deploy `submitbox/v2` | 14,622,966 |
+| `Open` gnome-tavern-hackathon-2026 | 6,248,546 |
+| `Open` receipt-tavern-late-demo | 6,601,608 |
+| `Record` #1, #2, #3 (event without a deadline, gnomcp agent key) | 9,636,659 · 11,691,949 · 12,998,139 |
+
+The three Records cost about 0.11M more than the same three on v5. The v6 package is larger again; as for v5, we have not measured whether that is the whole cause.
