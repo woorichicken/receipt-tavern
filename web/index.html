@@ -38,29 +38,44 @@
     --measure: 700px;         /* VT uploader column */
   }
   * { box-sizing: border-box; }
-  html { background: var(--page); color-scheme: dark; }
+  html { background: var(--page); color-scheme: dark; scroll-behavior: smooth; }
   body { margin: 0; background: var(--page); color: var(--ink); font: 400 14px/21px var(--sans); -webkit-font-smoothing: antialiased; }
   a { color: var(--accent); }
 
   .nav { height: 50px; background: var(--nav); display: flex; align-items: center; gap: 10px; padding: 0 10px; }
   .nav img { width: 34px; height: 34px; display: block; }
-  .nav b { font-weight: 600; font-size: 16px; letter-spacing: .02em; }
+  .nav b { display: none; font-weight: 600; font-size: 16px; letter-spacing: .02em; }
   .nav .net { margin-left: auto; color: var(--ink-3); font-size: 12px; line-height: 18px; white-space: nowrap; }
-  /* the optional receipt number sits in the top bar as an input group, where the reference puts its search box */
-  .omni { flex: 1 1 auto; max-width: 700px; height: 30px; margin-left: 28px; display: flex; align-items: center; background: var(--card); border-radius: var(--radius); color: var(--ink-3); }
-  .omni label { padding: 0 8px 0 14px; white-space: nowrap; }
-  .omni input { flex: 1; min-width: 0; height: 100%; padding: 0 14px 0 0; border: 0; background: transparent; color: var(--ink); font: inherit; outline: 0; }
-  .omni input::placeholder { color: var(--ink-3); }
-  .omni:focus-within { outline: 1px solid var(--accent); }
 
-  main { max-width: calc(var(--measure) + 21px); margin: 0 auto; padding: 42px 10.5px 0; }
+  /* Phone: the receipt-number field sits in the tip strip under the drop box.
+     Wide screens: the same field is lifted into the top bar, where the reference puts its search box. */
+  .omni { display: flex; align-items: center; height: 36px; background: var(--page); border: 1px solid var(--input-line); border-radius: var(--radius); color: var(--ink-3); }
+  .omni label { padding: 0 8px 0 14px; white-space: nowrap; color: var(--ink-2); }
+  .omni input { width: 90px; min-width: 0; height: 100%; padding: 0 14px 0 0; border: 0; background: transparent; color: var(--ink); font: inherit; outline: 0; }
+  .omni input::placeholder { color: var(--ink-3); }
+  .omni:focus-within { outline: 1px solid var(--accent); border-color: var(--accent); }
+  @media (min-width: 621px) {
+    .omni { position: absolute; top: 10px; left: 64px; width: min(1052px, calc(100vw - 64px - 220px)); height: 30px; background: var(--card); border: 0; }
+    .omni label { color: var(--ink-3); }
+    .omni input { flex: 1; width: auto; }
+  }
+
+  main { display: flex; flex-direction: column; max-width: calc(var(--measure) + 21px); margin: 0 auto; padding: 42px 10.5px 0; }
   header { text-align: center; }
-  header h1 { margin: 0; color: var(--accent); font-size: 48px; line-height: 56px; font-weight: 700; letter-spacing: -.01em; }
-  header p { margin: 28px auto 0; max-width: 34em; color: var(--ink); font-size: 16px; line-height: 24px; }
+  .hero { display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--accent); }
+  .hero img { width: 76px; height: 76px; }
+  .hero span { font-size: 56px; line-height: 64px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  header h1 { margin: 28px 0 0; font-size: 24px; line-height: 32px; font-weight: 600; }
+  header p { margin: 8px auto 0; max-width: 34em; color: var(--ink-2); }
+
+  .tabs { display: flex; margin-top: 42px; height: 50px; border-bottom: 1px solid var(--line); }
+  .tabs a { flex: 1; padding: 14px 4px; text-align: center; text-decoration: none; text-transform: uppercase; letter-spacing: .02em; font-weight: 600; color: var(--ink-2); border-bottom: 1px solid transparent; border-radius: var(--radius) var(--radius) 0 0; }
+  .tabs a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
+  .tabs a:hover { color: var(--accent); }
 
   .drop {
-    display: flex; flex-direction: column; align-items: center; margin-top: 42px; padding: 28px 21px;
-    border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; margin-top: 28px; padding: 14px 21px;
+    border: 1px dashed transparent; border-radius: var(--radius); text-align: center; cursor: pointer;
     transition: border-color .15s, background .15s;
   }
   .drop:hover, .drop.over { border-color: var(--accent); background: var(--card); }
@@ -74,7 +89,11 @@
   .drop:hover .btn, .drop.over .btn { background: var(--card-head); }
   .drop input { display: none; }
 
-  .row { margin-top: 14px; padding: 3.5px 14px; background: var(--card); border-radius: var(--radius); color: var(--ink-2); text-align: center; }
+  .fine { max-width: 574px; margin: 28px auto 0; text-align: center; color: var(--ink); font-size: 12px; line-height: 18px; }
+  .fine a { color: var(--accent); }
+
+  .row { margin-top: 28px; padding: 8px 14px; background: var(--card); border-radius: var(--radius); color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  @media (min-width: 621px) { .row { display: block; padding: 3.5px 14px; text-align: center; } }
 
   .status { margin-top: 28px; }
   /* verdict + hash line read as one card, like the report header on the reference: the verdict is the card head, the hash line its body */
@@ -86,11 +105,6 @@
   .receipt { margin-top: 21px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
   .receipt h2 { margin: 0; padding: 14px 21px; background: var(--card-head); font: 600 14px/21px var(--sans); }
   .receipt dl { display: grid; grid-template-columns: 10em 1fr; gap: 0 14px; margin: 0; padding: 0 21px; }
-  @media (min-width: 900px) {
-    main:has(.status .verdict) .receipt dl { grid-template-columns: 9em 1fr 9em 1fr; gap: 0 21px; }
-    main:has(.status .verdict) .receipt dt:nth-of-type(2), main:has(.status .verdict) .receipt dt:nth-of-type(2) + dd { border-top: 0; }
-    main:has(.status .verdict) .receipt dd.mono { grid-column: 2 / -1; }
-  }
   .receipt dt, .receipt dd { padding: 9px 0; border-top: 1px solid var(--line); }
   .receipt dt:first-of-type, .receipt dt:first-of-type + dd { border-top: 0; }
   .receipt dt { color: var(--ink-3); }
@@ -100,28 +114,38 @@
   .note a { color: var(--accent); }
 
   /* Once a result is on screen the page turns into a report view, like the reference's file report:
-     the hero and tab fold away, the drop box shrinks to a strip, and the result gets the wide column. */
+     the hero and tabs fold away, the drop box shrinks to a strip, and the result gets the wide column. */
   main:has(.status .verdict) { max-width: 1196px; padding-top: 28px; }
-  main:has(.status .verdict) header, main:has(.status .verdict) .drop svg { display: none; }
-  main:has(.status .verdict) .drop { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 21px; margin-top: 0; padding: 14px 21px; }
-  main:has(.status .verdict) .drop strong { margin: 0; }
-  main:has(.status .verdict) .drop .btn { margin: 0; }
+  main:has(.status .verdict) header, main:has(.status .verdict) .tabs, main:has(.status .verdict) .drop svg { display: none; }
+  main:has(.status .verdict) .drop { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 21px; margin-top: 0; padding: 14px 21px; border-color: var(--line); }
+  main:has(.status .verdict) .drop strong, main:has(.status .verdict) .drop .btn { margin: 0; }
+  main:has(.status .verdict) .row { margin-top: 14px; }
   main:has(.status .verdict) .status { margin-top: 21px; }
+  main:has(.status .verdict) footer { order: 10; }
+  main:has(.status .verdict) .fine { order: 11; }
+  @media (min-width: 900px) {
+    /* the reference puts a narrow card left of the detail card: the receipt head plays that part */
+    main:has(.status .verdict) .receipt { display: grid; grid-template-columns: 200px 1fr; }
+    main:has(.status .verdict) .receipt h2 { display: flex; align-items: center; justify-content: center; padding: 21px; border-right: 1px solid var(--line); font-size: 20px; line-height: 28px; }
+    main:has(.status .verdict) .receipt dl { grid-template-columns: 9em 1fr 9em 1fr; gap: 0 21px; padding: 7px 21px; }
+    main:has(.status .verdict) .receipt dt:nth-of-type(2), main:has(.status .verdict) .receipt dt:nth-of-type(2) + dd { border-top: 0; }
+    main:has(.status .verdict) .receipt dd.mono { grid-column: 2 / -1; }
+  }
 
-  footer { margin-top: 56px; padding: 28px 0 56px; border-top: 1px solid var(--line); }
+  footer { margin-top: 42px; padding: 28px 0 56px; border-top: 1px solid var(--line); }
   .how { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
   .how b { display: block; margin-bottom: 4px; font-weight: 700; }
   .how div { color: var(--ink-2); }
-  footer p { margin: 28px 0 0; color: var(--ink-3); font-size: 12px; line-height: 18px; }
-  footer p a { color: var(--accent); }
 
   @media (max-width: 620px) {
-    .nav { height: auto; flex-wrap: wrap; padding: 8px 10px; row-gap: 8px; }
-    .omni { order: 3; flex-basis: 100%; max-width: none; margin-left: 0; }
-    main { padding: 28px 7px 0; }
-    header h1 { font-size: 34px; line-height: 40px; }
-    header p { margin-top: 18px; }
-    .drop { padding: 28px 14px; }
+    .nav b { display: inline; }
+    .hero { display: none; }
+    main { padding: 21px 7px 0; }
+    header h1 { margin-top: 0; font-size: 28px; line-height: 34px; }
+    header p { margin-top: 10px; }
+    .tabs { margin-top: 28px; }
+    .tabs a { font-size: 12px; padding: 14px 0; }
+    .drop { margin-top: 21px; padding: 14px; }
     .how { grid-template-columns: 1fr; gap: 14px; }
     .receipt dl { grid-template-columns: 1fr; }
     .receipt dt { padding-bottom: 0; }
@@ -134,18 +158,20 @@
 <nav class="nav">
   <img src="logo.svg" alt="">
   <b>Receipt Tavern</b>
-  <div class="omni">
-    <label for="rid">Compare with receipt #</label>
-    <input id="rid" inputmode="numeric" placeholder="optional">
-  </div>
   <span class="net">Gno.land · Onyx testnet</span>
 </nav>
-<main>
+<main id="top">
   <header>
+    <div class="hero"><img src="logo.svg" alt=""><span>Receipt Tavern</span></div>
     <h1>Did I send this exact file?</h1>
     <p>Drop a file. Your browser hashes it and looks for public receipts on Gno.land. The file never leaves your device.</p>
   </header>
 
+  <nav class="tabs" aria-label="Sections">
+    <a href="#top" aria-current="page">File</a>
+    <a href="#how">How it works</a>
+    <a href="#limits">Limits</a>
+  </nav>
   <label class="drop" id="drop">
     <input type="file" id="file">
     <svg viewBox="0 0 120 80" fill="none" stroke="#86aaf9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -157,20 +183,26 @@
     <span>or click to choose one</span>
     <span class="btn">Choose file</span>
   </label>
-  <div class="row">Leave empty to find every receipt for the file.</div>
+  <p class="fine" id="limits">
+    A receipt proves the filer knew this exact file no later than the block it was recorded in. It does not prove the file was accepted.
+    · Realm <a id="realm-link" href="#">receipts/v3 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
+  </p>
+  <div class="row">
+    <div class="omni">
+      <label for="rid">Compare with receipt #</label>
+      <input id="rid" inputmode="numeric" placeholder="optional">
+    </div>
+    <span>Leave empty to find every receipt for the file.</span>
+  </div>
 
   <section class="status" id="status" aria-live="polite"></section>
 
-  <footer>
+  <footer id="how">
     <section class="how">
       <div><b>1 · Hash</b>SHA-256 is computed in this page with the Web Crypto API.</div>
       <div><b>2 · Look up</b>The hash, and only the hash, is sent to the public Gno.land RPC.</div>
       <div><b>3 · Read the receipt</b>It shows who recorded the hash and in which block. Notes are the filer's own words.</div>
     </section>
-    <p>
-      A receipt proves the filer knew this exact file no later than the block it was recorded in. It does not prove the file was accepted.
-      · Realm <a id="realm-link" href="#">receipts/v3 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
-    </p>
   </footer>
 </main>
 
