@@ -44,4 +44,4 @@ v5 changes only how pages are written (absolute links, list layout). Measured on
 | `Open` receipt-tavern-late-demo | 6,593,098 |
 | `Record` #1, #2, #3 (event without a deadline, gnomcp agent key) | 9,524,720 · 11,580,010 · 12,886,200 |
 
-The three Records cost 0.13M to 0.14M more than the same three on v4 (9.39M, 11.44M, 12.75M); the page code is larger, and Record does not touch it.
+The three Records cost 0.13M to 0.14M more than the same three on v4 (9.39M, 11.44M, 12.75M). The v5 package is larger; we have not measured whether that is the whole cause.
