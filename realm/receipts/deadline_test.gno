@@ -54,7 +54,7 @@ func TestDeadlineBoundary(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(ev, "**Opened by `"+bob.String()+"`"), ev)
 	uassert.True(t, strings.Contains(ev, "check that the organizer published this address"), ev)
 	uassert.True(t, strings.Contains(ev, "✅ 2 before close · ⏰ 1 after"), ev)
-	uassert.True(t, strings.Contains(Render(""), "[hack](:e/hack) · 3 · has a deadline"), Render(""))
+	uassert.True(t, strings.Contains(Render(""), "[hack](" + to("e/hack") + ") · 3 receipt(s) · has a deadline"), Render(""))
 }
 
 func TestOpenRules(cur realm, t *testing.T) {
