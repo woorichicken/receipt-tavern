@@ -288,7 +288,13 @@ function parseValues(out) {
 
 async function qeval(expr) {
   const url = `${RPC}/abci_query?path=${encodeURIComponent('"vm/qeval"')}&data=0x${hexOf(`${REALM}.${expr}`)}`;
-  const body = await (await fetch(url)).json();
+  let body;
+  try {
+    body = await (await fetch(url)).json();
+  } catch {
+    // Network errors read like "Failed to fetch"; say what happened instead.
+    throw new Error('The Onyx testnet did not answer. Try again in a minute. Your file stayed on this device.');
+  }
   const res = body.result.response.ResponseBase;
   if (res.Error) throw new Error('The chain answered with an error. The realm may be unavailable.');
   return parseValues(atob(res.Data));
