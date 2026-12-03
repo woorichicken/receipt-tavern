@@ -54,7 +54,13 @@ check() {
 
 # Type into the receipt field the way a person does, so the page's input listener fires.
 type_rid() {
-  agent-browser eval "(()=>{const r=document.getElementById('rid');r.value='$1';r.dispatchEvent(new Event('input'));})()" >/dev/null
+  agent-browser eval "(()=>{const r=document.getElementById('rid');r.focus();r.value='$1';r.dispatchEvent(new Event('input'));})()" >/dev/null
+}
+
+# assert_js <name> <JS expression that must be true>
+assert_js() {
+  local got; got="$(agent-browser eval "$2" 2>/dev/null)"
+  case "$got" in *true*) PASS=$((PASS + 1)); echo "ok   $1" ;; *) FAIL=$((FAIL + 1)); echo "FAIL $1 ($got)" ;; esac
 }
 
 agent-browser set viewport 1440 900 >/dev/null || { echo "FAIL could not set 1440 width"; exit 1; }
@@ -62,7 +68,14 @@ check found          ""     "$FILE"    "for this file"
 check deadline-chip  "$ID"  "$FILE"    "$CHIP"
 check match-by-id    "$ID"  "$FILE"    "Match: this is the file on receipt #$ID"
 check one-byte       "$ID"  "$CHANGED" "This is not the file on receipt #$ID"
-check no-receipt     ""     "$CHANGED" "Only the person who sent a file records its receipt"
+# Under a red verdict the card is another file's receipt: it says so and its pass/late stamp is greyed.
+assert_js mismatch-card-greyed "!!document.querySelector('.receipt.other') && getComputedStyle(document.querySelector('.receipt.other .chip')).fontWeight === '400' && document.querySelector('.receipt.other h2').innerText.includes('holds a different file')"
+check no-receipt     ""     "$CHANGED" "probably not the file that was sent"
+assert_js no-receipt-readme-link "!!document.querySelector('.next a[href*=\"github.com/woorichicken/receipt-tavern\"]')"
+# A number typed before any file is chosen gets an answer, not silence.
+agent-browser open "http://127.0.0.1:$PORT/" >/dev/null
+type_rid "$ID"
+wait_for number-without-file "Now choose the file"
 check hash-sign-id   "#$ID" "$FILE"    "Match: this is the file on receipt #$ID"
 check not-a-number   "abc"  "$FILE"    "is not a receipt number"
 check empty-file     ""     "$EMPTY"   "is empty"
@@ -83,6 +96,8 @@ agent-browser eval "document.getElementById('status').replaceChildren()" >/dev/n
 agent-browser upload '#file' "$FILE" >/dev/null
 wait_for same-file-again "Match: this is the file on receipt #$ID"
 check missing-id     "999999" "$FILE"  "Receipt #999999 does not exist"
+# A wrong number still says which receipts the file is on.
+wait_for missing-id-points-on "This file is on receipt"
 OFFLINE=1 check rpc-down "" "$FILE"    "did not answer. Try again in a minute"
 
 agent-browser set viewport 390 844 >/dev/null || { echo "FAIL could not set 390 width"; exit 1; }
@@ -93,6 +108,8 @@ type_rid "999999"
 wait_for phone-number-typed "Receipt #999999 does not exist"
 TOP="$(agent-browser eval "Math.round(document.querySelector('.verdict').getBoundingClientRect().top)")"
 case "$TOP" in -*) FAIL=$((FAIL + 1)); echo "FAIL phone-verdict-in-view (top $TOP)" ;; *) PASS=$((PASS + 1)); echo "ok   phone-verdict-in-view (top $TOP)" ;; esac
+# ...and the field being typed in stays on screen too (it sits right under the verdict card).
+assert_js phone-field-in-view "(()=>{const b=document.getElementById('rid').getBoundingClientRect();return b.top>=0&&b.bottom<=innerHeight})()"
 # The checks above really ran at phone width, and the page does not scroll sideways there.
 W="$(agent-browser eval 'window.innerWidth')"
 case "$W" in *390*) PASS=$((PASS + 1)); echo "ok   phone-width ($W)" ;; *) FAIL=$((FAIL + 1)); echo "FAIL phone-width ($W)" ;; esac
