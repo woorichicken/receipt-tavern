@@ -119,6 +119,8 @@ On Onyx, a new package is parked until the package checks pass. Each of our depl
 
 v1, v2 and v3 are still on chain with their own demo receipts. v4 is the live version and the only one with deadlines. [docs/gas.md](docs/gas.md) shows why the storage layout changed, and what a deadline adds to each Record (about 0.97M gas), measured per call.
 
+`scripts/e2e.sh <file> <receipt #>` opens `web/index.html` in a headless browser against the live realm and checks a match, a one-byte change, a missing receipt, an unknown number, an RPC failure and the phone width (it only reads the chain).
+
 `scripts/mcp-call.mjs` is a tiny MCP stdio client. It calls the same gnomcp tools from a script, which is how the demo receipts above were written.
 
 ## Check our own submission
