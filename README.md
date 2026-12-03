@@ -154,7 +154,7 @@ git archive --format=tar submission-1 | shasum -a 256
 
 The tag is the submission. Commits after it on `main` add the receipt numbers, links and screenshots of the recorded receipts, plus fixes to the test scripts; they are not part of the bundle. Any change to realm or web code goes into a new tag. If we change anything in the bundle before the deadline, we tag `submission-2`, record its hash as a new receipt, and list it here. The latest tag recorded before close is the one we stand behind.
 
-The bundle's SHA-256 is `80d6f5c2f7dc0b765029067c15ec6f81342f985507f138986a5f565666c88ba9` (665,600 bytes). Our gnomcp agent recorded it twice, on 2026-12-03:
+The bundle's SHA-256 is `80d6f5c2f7dc0b765029067c15ec6f81342f985507f138986a5f565666c88ba9` (665,600 bytes). Hash the tag, not `main`: `main` has later README commits, so `git archive main` gives a different hash by design. Our gnomcp agent recorded it twice, on 2026-12-03:
 
 | Receipt | Event | Verdict | Block |
 |---|---|---|---|
