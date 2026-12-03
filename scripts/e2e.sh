@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end check of web/index.html against the live realm on Onyx, in a headless browser.
 # usage: scripts/e2e.sh <a file that has a receipt> <its receipt number> [deadline chip text, e.g. "Before close"]
+#        OTHER_ID=<a receipt for a different file> adds the "matches another receipt" check.
 # Needs agent-browser and python3. Reads the chain only; it never writes to it.
 set -u
 FILE="${1:?file with a receipt}"
@@ -15,6 +16,7 @@ mkdir -p "$SHOTS"
 # A copy with one byte changed must not match.
 CHANGED="$SHOTS/changed-$(basename "$FILE")"
 cp "$FILE" "$CHANGED" && printf 'x' >> "$CHANGED"
+EMPTY="$SHOTS/empty.txt"; : > "$EMPTY"
 
 python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$ROOT/web" >/dev/null 2>&1 &
 SERVER=$!
@@ -24,13 +26,9 @@ sleep 1
 PASS=0; FAIL=0
 status_text() { agent-browser eval "document.getElementById('status').innerText" 2>/dev/null; }
 
-# check <name> <receipt box value> <file> <text the result must contain>
-check() {
-  local name="$1" rid="$2" file="$3" want="$4" got=""
-  agent-browser open "http://127.0.0.1:$PORT/" >/dev/null
-  agent-browser eval "document.getElementById('rid').value='$rid'" >/dev/null
-  [ -n "${OFFLINE:-}" ] && agent-browser eval "window.fetch=()=>Promise.reject(new Error('offline'))" >/dev/null
-  agent-browser upload '#file' "$file" >/dev/null
+# wait_for <name> <text the result must contain>
+wait_for() {
+  local name="$1" want="$2" got=""
   for _ in $(seq 1 20); do
     got="$(status_text)"
     case "$got" in *"$want"*) break ;; esac
@@ -43,12 +41,40 @@ check() {
   esac
 }
 
+# check <name> <receipt box value> <file> <text the result must contain>
+check() {
+  agent-browser open "http://127.0.0.1:$PORT/" >/dev/null
+  agent-browser eval "document.getElementById('rid').value='$2'" >/dev/null
+  [ -n "${OFFLINE:-}" ] && agent-browser eval "window.fetch=()=>Promise.reject(new Error('offline'))" >/dev/null
+  agent-browser upload '#file' "$3" >/dev/null
+  wait_for "$1" "$4"
+}
+
+# Type into the receipt field the way a person does, so the page's input listener fires.
+type_rid() {
+  agent-browser eval "(()=>{const r=document.getElementById('rid');r.value='$1';r.dispatchEvent(new Event('input'));})()" >/dev/null
+}
+
 agent-browser set viewport 1440 900 >/dev/null || { echo "FAIL could not set 1440 width"; exit 1; }
 check found          ""     "$FILE"    "for this file"
 check deadline-chip  "$ID"  "$FILE"    "$CHIP"
 check match-by-id    "$ID"  "$FILE"    "Match: this is the file on receipt #$ID"
-check one-byte       "$ID"  "$CHANGED" "No match with receipt #$ID"
-check no-receipt     ""     "$CHANGED" "No receipt carries this file"
+check one-byte       "$ID"  "$CHANGED" "This is not the file on receipt #$ID"
+check no-receipt     ""     "$CHANGED" "To record it, give this to an AI agent"
+check hash-sign-id   "#$ID" "$FILE"    "Match: this is the file on receipt #$ID"
+check not-a-number   "abc"  "$FILE"    "is not a receipt number"
+check empty-file     ""     "$EMPTY"   "is empty"
+if [ -n "${OTHER_ID:-}" ]; then
+  check other-receipt "$OTHER_ID" "$FILE" "This file matches receipt"
+fi
+# Changing the number re-checks the file already chosen, with no new upload.
+check number-change  "999999" "$FILE"  "Receipt #999999 does not exist"
+type_rid "$ID"
+wait_for number-change-rechecked "Match: this is the file on receipt #$ID"
+# Choosing the same file again checks it again.
+agent-browser eval "document.getElementById('status').replaceChildren()" >/dev/null
+agent-browser upload '#file' "$FILE" >/dev/null
+wait_for same-file-again "Match: this is the file on receipt #$ID"
 check missing-id     "999999" "$FILE"  "Receipt #999999 does not exist"
 OFFLINE=1 check rpc-down "" "$FILE"    "did not answer. Try again in a minute"
 

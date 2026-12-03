@@ -104,7 +104,12 @@
 
   .row { margin-top: 28px; padding: 8px 14px; background: var(--card); border-radius: var(--radius); color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   @media (min-width: 621px) { .row { justify-content: center; padding: 8px 14px; } }
-  @media (min-width: 621px) { main:has(.status .verdict) .row { display: block; padding: 3.5px 14px; text-align: center; } }
+  @media (min-width: 621px) { main:has(.status .verdict) .row { display: block; margin: 0; padding: 0; background: none; } }
+  /* once the field has moved into the top bar, its caption strip has nothing left to explain */
+  main:has(.status .verdict) .row > span { display: none; }
+  .next { margin: 14px 0 0; padding: 14px 21px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink-2); }
+  .next pre { margin: 8px 0; padding: 10px 12px; background: var(--page); border: 1px solid var(--line); border-radius: var(--radius); font: 12px/18px var(--mono); white-space: pre-wrap; word-break: break-all; color: var(--ink); }
+  .next button { padding: 5px 14px; border: 1px solid var(--accent); border-radius: var(--radius); background: transparent; color: var(--accent); font: inherit; cursor: pointer; }
 
   .status { margin-top: 28px; }
   /* verdict + hash line read as one card, like the report header on the reference: the verdict is the card head, the hash line its body */
@@ -124,8 +129,9 @@
   /* deadline chips: the verdict about time sits right under the receipt title, before the field rows */
   .receipt .chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 12px 21px 4px; }
   .chip { display: inline-flex; align-items: center; padding: 1px 9px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card-head); color: var(--ink-2); font-size: 13px; line-height: 20px; white-space: nowrap; }
-  .chip.ok { color: var(--ok); border-color: var(--ok); font-weight: 600; }
-  .chip.late { color: var(--warn); border-color: var(--warn); font-weight: 600; }
+  .chip.ok, .chip.late { padding: 3px 12px; border-width: 2px; font-size: 14px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+  .chip.ok { color: var(--ok); border-color: var(--ok); }
+  .chip.late { color: var(--warn); border-color: var(--warn); }
   .receipt .who { flex-basis: 100%; margin: 2px 0 0; color: var(--ink-3); font-size: 13px; line-height: 19px; }
   .note { color: var(--ink-3); font-size: 14px; }
   .note a { color: var(--accent); }
@@ -179,7 +185,7 @@
     .nav b { display: inline; margin-right: auto; }
     .nav .burger { display: block; padding: 6px; margin-left: -2px; }
     .nav .links { display: none; }
-    .menu:target { display: block; position: absolute; top: 50px; left: 0; right: 0; z-index: 5; background: var(--nav); border-top: 1px solid var(--line); box-shadow: 0 8px 16px rgba(0,0,0,.4); }
+    .menu.open { display: block; position: absolute; top: 50px; left: 0; right: 0; z-index: 5; background: var(--nav); border-top: 1px solid var(--line); box-shadow: 0 8px 16px rgba(0,0,0,.4); }
     .menu a { display: block; padding: 14px 21px; color: var(--ink); text-decoration: none; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; border-bottom: 1px solid var(--line); }
     .hero { display: none; }
     main { padding: 21px 7px 0; }
@@ -235,7 +241,8 @@
   </label>
   <p class="fine" id="limits">
     A receipt proves the filer knew this exact file no later than the block it was recorded in. It does not prove the file was accepted.
-    · Realm <a id="realm-link" href="#">receipts/v4 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
+    · Realm <a id="realm-link" href="#" target="_blank" rel="noopener">receipts/v5 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
+    <br>No file at hand? <a id="sample-link" href="#" target="_blank" rel="noopener">See the receipt for our own hackathon submission</a>.
   </p>
   <div class="row">
     <div class="omni">
@@ -259,12 +266,14 @@
 <script>
 // Change these three to point the page at another deployment.
 const RPC = 'https://rpc.onyx.testnets.gno.land:443';
-const REALM = 'gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v4';
+const REALM = 'gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5';
+const SAMPLE_EVENT = 'gnome-tavern-hackathon-2026'; // our own submission is recorded there
 const GNOWEB = 'https://onyx.testnets.gno.land';
 const MAX_SHOWN = 5; // receipts drawn as cards; the rest are linked
 
 const pageUrl = (path) => `${GNOWEB}/${REALM.replace(/^gno\.land\//, '')}${path ? ':' + path : ''}`;
 document.getElementById('realm-link').href = pageUrl('');
+document.getElementById('sample-link').href = pageUrl(`e/${SAMPLE_EVENT}`);
 
 const statusEl = document.getElementById('status');
 const drop = document.getElementById('drop');
@@ -372,32 +381,72 @@ function verdict(kind, title, detail) {
   return el('div', { className: `verdict ${kind}` }, title, el('small', {}, detail));
 }
 
+// The receipt field takes "3", " 3 " or "#3". Anything else is said out loud, not silently ignored.
+const MAX_ID_DIGITS = 9;
+function readReceiptNumber() {
+  const raw = document.getElementById('rid').value.trim().replace(/^#/, '');
+  if (raw === '') return { mode: 'all' };
+  if (new RegExp(`^\\d{1,${MAX_ID_DIGITS}}$`).test(raw)) return { mode: 'one', id: Number(raw) };
+  return { mode: 'bad', raw };
+}
+
+async function idsFor(hash) {
+  const [ids] = await qeval(`IDsForHash("${hash}")`);
+  return ids ? ids.split(',').map(Number) : [];
+}
+
+// What to do when a file has no receipt: a ready-made request for an AI agent with gnomcp.
+function recordHint(file, hash) {
+  const ask = `Record this file on Receipt Tavern (${REALM}) with gno_call Record: event "<your-event>", title "${file.name}", sha256 "${hash}".`;
+  const box = el('pre', {}, ask);
+  const copy = el('button', { type: 'button' }, 'Copy');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(ask); copy.textContent = 'Copied'; } catch { copy.textContent = 'Select the text above to copy'; }
+  });
+  return el('div', { className: 'next' }, 'To record it, give this to an AI agent that has gnomcp:', box, copy);
+}
+
+let currentFile = null;
+
 async function check(file) {
-  const wanted = document.getElementById('rid').value.trim();
+  currentFile = file;
+  const wanted = readReceiptNumber();
+  if (file.size === 0) {
+    statusEl.replaceChildren(verdict('no', `${file.name} is empty`, 'Every empty file has the same hash, so it cannot match a real submission. Choose the file you meant.'));
+    return;
+  }
   statusEl.replaceChildren(el('p', { className: 'note' }, `Hashing ${file.name}…`));
   const hash = toHex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
   const hashLine = el('div', { className: 'hash' }, `${file.name} · SHA-256 ${hash}`);
+  if (wanted.mode === 'bad') {
+    const shown = wanted.raw.length > 24 ? `${wanted.raw.slice(0, 24)}…` : wanted.raw;
+    statusEl.replaceChildren(verdict('no', `"${shown}" is not a receipt number`, 'Receipt numbers are whole numbers, like 3. Leave the field empty to find every receipt for the file.'), hashLine);
+    return;
+  }
 
   try {
-    if (/^\d+$/.test(wanted)) {
-      const r = await getReceipt(Number(wanted));
+    if (wanted.mode === 'one') {
+      const r = await getReceipt(wanted.id);
       if (!r) {
-        statusEl.replaceChildren(verdict('no', `Receipt #${wanted} does not exist`, 'Check the number on the link you were given.'), hashLine);
+        statusEl.replaceChildren(verdict('no', `Receipt #${wanted.id} does not exist`, 'Check the number on the link you were given.'), hashLine);
         return;
       }
-      const match = r.hash === hash;
-      statusEl.replaceChildren(
-        match
-          ? verdict('ok', `✓ Match: this is the file on receipt #${r.id}`, 'Byte for byte the same file the filer recorded.')
-          : verdict('no', `✗ No match with receipt #${r.id}`, 'Even a one-byte change gives a completely different hash.'),
-        hashLine, receiptCard(r));
+      if (r.hash === hash) {
+        statusEl.replaceChildren(verdict('ok', `✓ Match: this is the file on receipt #${r.id}`, 'Byte for byte the same file the filer recorded.'), hashLine, receiptCard(r));
+        return;
+      }
+      // Not this receipt. Say whether the file is on another one, so an unchanged file is not called "changed".
+      const others = await idsFor(hash);
+      const detail = others.length
+        ? `This file matches receipt${others.length > 1 ? 's' : ''} #${others.slice(0, MAX_SHOWN).join(', #')} instead.`
+        : 'No receipt here carries this file. If you expected receipt #' + r.id + ': even a one-byte change gives a completely different hash.';
+      statusEl.replaceChildren(verdict('no', `✗ This is not the file on receipt #${r.id}`, detail), hashLine, receiptCard(r));
       return;
     }
 
-    const [ids] = await qeval(`IDsForHash("${hash}")`);
-    const list = ids ? ids.split(',').map(Number) : [];
+    const list = await idsFor(hash);
     if (list.length === 0) {
-      statusEl.replaceChildren(verdict('no', 'No receipt carries this file', 'Nobody has recorded this exact file. A re-saved or re-exported copy has a different hash.'), hashLine);
+      statusEl.replaceChildren(verdict('no', 'No receipt carries this file', 'Nobody has recorded this exact file on Receipt Tavern (Onyx testnet). A re-saved or re-exported copy has a different hash.'), hashLine, recordHint(file, hash));
       return;
     }
     const cards = await Promise.all(list.slice(0, MAX_SHOWN).map(getReceipt));
@@ -412,7 +461,29 @@ async function check(file) {
   }
 }
 
-fileInput.addEventListener('change', () => fileInput.files[0] && check(fileInput.files[0]));
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) check(fileInput.files[0]);
+  fileInput.value = ''; // so choosing the same file again checks it again
+});
+// Changing the receipt number checks the file already chosen again.
+const ridInput = document.getElementById('rid');
+let ridTimer;
+ridInput.addEventListener('input', () => {
+  clearTimeout(ridTimer);
+  ridTimer = setTimeout(() => currentFile && check(currentFile), 400);
+});
+ridInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && currentFile) { clearTimeout(ridTimer); check(currentFile); } });
+// A file dropped outside the box must not open in the tab and leave the page.
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => e.preventDefault());
+
+// Phone menu: the burger opens and closes it, and so do Escape, a tap outside, or picking an item.
+const menu = document.getElementById('menu');
+const burger = document.querySelector('.burger');
+burger.addEventListener('click', (e) => { e.preventDefault(); menu.classList.toggle('open'); });
+menu.addEventListener('click', () => menu.classList.remove('open'));
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu.classList.remove('open'); });
+document.addEventListener('click', (e) => { if (!menu.contains(e.target) && !burger.contains(e.target)) menu.classList.remove('open'); });
 drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', (e) => {
