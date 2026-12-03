@@ -31,3 +31,17 @@ v4 adds `Open(event, title, note, deadline)`. Measured the same way, on one node
 - A Record costs about 0.42M more in v4 (the larger package), and about 0.97M more when its event has a deadline, because it also updates the event's before/after counters. The curve keeps the v3 shape.
 - `Open` itself used 5.74M on the local node and 6.22M on Onyx.
 - On Onyx the first three v4 receipts (event without a deadline) used 9.39M, 11.44M and 12.75M gas.
+
+## v5: absolute links, and the submission box
+
+v5 changes only how pages are written (absolute links, list layout). Measured on Onyx, 2026-12-03:
+
+| Call | Gas used |
+|---|---:|
+| Deploy `receipts/v5` | 50,165,621 |
+| Deploy `submitbox/v1` | 14,551,454 |
+| `Open` gnome-tavern-hackathon-2026 | 6,240,036 |
+| `Open` receipt-tavern-late-demo | 6,593,098 |
+| `Record` #1, #2, #3 (event without a deadline, gnomcp agent key) | 9,524,720 · 11,580,010 · 12,886,200 |
+
+The three Records cost 0.13M to 0.14M more than the same three on v4 (9.39M, 11.44M, 12.75M); the page code is larger, and Record does not touch it.
