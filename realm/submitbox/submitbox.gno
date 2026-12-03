@@ -16,11 +16,11 @@ import (
 	"strconv"
 
 	"gno.land/p/nt/avl/v0"
-	receipts "gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5"
+	receipts "gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6"
 )
 
 // receiptsPath is the realm this box reads. It must match the import above.
-const receiptsPath = "gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5"
+const receiptsPath = "gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6"
 
 // Entry is one filer's current submission for one event.
 type Entry struct {

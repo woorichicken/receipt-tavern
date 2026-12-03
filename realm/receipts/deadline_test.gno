@@ -135,3 +135,27 @@ func TestWorstCaseDeadlinePagesStaySmall(cur realm, t *testing.T) {
 		uassert.True(t, len(out) < 4000, path+" is "+padID(len(out))+" bytes")
 	}
 }
+
+// The same file recorded under two events must read as two different lines:
+// on a phone the old table cut titles and wrapped the block number, so #4 and
+// #5 of one bundle looked alike.
+func TestSameFileTwoEventsReadApart(cur realm, t *testing.T) {
+	reset()
+	openIn(cur, "hack", 3600)
+	openIn(cur, "late", blockSeconds)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	onTime := Record(cross(cur), "hack", "bundle.tar", helloHash, "")
+	testing.SkipHeights(2)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	lateID := Record(cross(cur), "late", "bundle.tar", helloHash, "")
+
+	home := Render("")
+	uassert.False(t, strings.Contains(home, "|---"), "no table on the home page: "+home)
+	uassert.True(t, strings.Contains(home, "[#"+itoa(onTime)+"]("+to("r/"+itoa(onTime))+")** ✅ before close · block"), home)
+	uassert.True(t, strings.Contains(home, "[#"+itoa(lateID)+"]("+to("r/"+itoa(lateID))+")** ⏰ after close · block"), home)
+	uassert.True(t, strings.Contains(home, "· hack ·") && strings.Contains(home, "· late ·"), "each line names its event: "+home)
+	uassert.True(t, strings.Contains(home, "`"+helloHash[:hashShown]+"`"), home)
+
+	// The receipt page repeats the opener's own words next to the verdict they set.
+	uassert.True(t, strings.Contains(Render("r/"+itoa(onTime)), "Opener's note (self-declared):** Opened by a participant"), Render("r/"+itoa(onTime)))
+}

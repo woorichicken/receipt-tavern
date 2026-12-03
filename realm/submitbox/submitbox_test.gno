@@ -8,7 +8,7 @@ import (
 	"gno.land/p/nt/testutils/v0"
 	"gno.land/p/nt/uassert/v0"
 	"gno.land/p/nt/urequire/v0"
-	receipts "gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5"
+	receipts "gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v6"
 )
 
 var (
@@ -46,7 +46,7 @@ func TestTakesOnTimeReceipt(cur realm, t *testing.T) {
 	uassert.Equal(t, id, got)
 	uassert.Equal(t, 1, Count("box-ontime"))
 	page := Render("e/box-ontime")
-	uassert.True(t, strings.Contains(page, "| [#"), page)
+	uassert.True(t, strings.Contains(page, "- **[#"), page)
 	uassert.False(t, strings.Contains(page, "](:"), "links must be absolute: "+page)
 }
 

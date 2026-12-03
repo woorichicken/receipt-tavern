@@ -11,13 +11,18 @@ import (
 const (
 	homeLatest = 10 // receipts on the home page
 	listLimit  = 15 // receipts per page on an event / address / hash page
-	titleShown = 40 // characters of a title shown in a table row
+	titleShown = 40 // characters of a title shown in a list line
+	hashShown  = 8  // hash characters shown in a list line, enough to tell files apart
+	// A line that also names the event cuts both texts shorter, so a page of
+	// the longest names still fits gnomcp's ~4 KB render limit.
+	titleWithEvent = 24
+	eventShown     = 32
 	homeEvents = 6  // events listed on the home page (each line carries an absolute link)
 )
 
 var (
 	router *mux.Router
-	// base is this realm's gnoweb path, such as /r/g1…/receipts/v5. gnoweb
+	// base is this realm's gnoweb path, such as /r/g1…/receipts/v6. gnoweb
 	// only accepts absolute links: a bare ":r/3" renders as dead text.
 	base string
 )
@@ -70,7 +75,7 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 		for id := count; id >= 1 && len(ids) < homeLatest; id-- {
 			ids = append(ids, id)
 		}
-		writeTable(res, ids, false) // events have their own list below
+		writeList(res, ids, true)
 	} else {
 		res.Write("_No receipts yet._\n")
 	}
@@ -160,6 +165,10 @@ func writeDeadlineRows(res *mux.ResponseWriter, r *Receipt) {
 	}
 	res.Write("- **Deadline:** " + verdict(r, ev) + " · closes " + ev.Deadline.Format("2006-01-02 15:04 UTC") + "\n")
 	res.Write("- **Deadline set by:** `" + ev.Opener.String() + "`, who opened the event. Not checked against the organizer.\n")
+	if ev.Note != "" {
+		// The opener's own words say whether they are the organizer; show them next to the verdict they set.
+		res.Write("- **Opener's note (self-declared):** " + esc(ev.Note) + "\n")
+	}
 }
 
 func verdict(r *Receipt, ev *Event) string {
@@ -247,7 +256,7 @@ func writePage(res *mux.ResponseWriter, req *mux.Request, route, prefix string, 
 	if pageNo > pages {
 		pageNo = pages
 	}
-	writeTable(res, page(prefix, (pageNo-1)*listLimit, listLimit, oldestFirst), showEvent)
+	writeList(res, page(prefix, (pageNo-1)*listLimit, listLimit, oldestFirst), showEvent)
 	if pages > 1 {
 		res.Write("\nPage " + strconv.Itoa(pageNo) + " of " + strconv.Itoa(pages))
 		if pageNo > 1 {
@@ -260,46 +269,47 @@ func writePage(res *mux.ResponseWriter, req *mux.Request, route, prefix string, 
 	}
 }
 
-// writeTable lists receipts in few columns so it stays readable on a phone.
-// The full hash and note are on each receipt's own page.
-func writeTable(res *mux.ResponseWriter, ids []int, showEvent bool) {
-	if showEvent {
-		res.Write("| # | File | Event | Block |\n|---|---|---|---|\n")
-	} else {
-		res.Write("| # | File | Block |\n|---|---|---|\n")
-	}
+// writeList shows one line per receipt. A table broke on a phone: the block
+// number wrapped mid-digit and cut titles made two receipts of one file look
+// the same. A list line wraps between words, and the event and the first
+// hash characters tell receipts apart. Full hash and note are on each
+// receipt's own page.
+func writeList(res *mux.ResponseWriter, ids []int, showEvent bool) {
 	for _, id := range ids {
 		r := get(id)
 		if r == nil {
 			continue
 		}
 		n := strconv.Itoa(r.ID)
-		row := "| [" + n + "](" + to("r/"+n) + ") | " + esc(short(r.Title)) + " | "
+		line := "- **[#" + n + "](" + to("r/"+n) + ")**" + mark(r) + " · block " + strconv.FormatInt(r.Height, 10)
+		title := short(r.Title, titleShown)
 		if showEvent {
-			row += r.Event + " | " // plain text: each link costs ~60 bytes of absolute path
+			line += " · " + esc(short(r.Event, eventShown)) // plain text: each link costs ~60 bytes of absolute path
+			title = short(r.Title, titleWithEvent)
 		}
-		res.Write(row + strconv.FormatInt(r.Height, 10) + mark(r) + " |\n")
+		res.Write(line + " · " + esc(title) + " · `" + r.Hash[:hashShown] + "`\n")
 	}
 }
 
-// mark flags a table row whose event has a deadline.
+// mark says in words whether a receipt beat its event's deadline, so the
+// verdict does not rest on an emoji alone.
 func mark(r *Receipt) string {
 	switch statusOf(r) {
 	case StatusBeforeClose:
-		return " ✅"
+		return " ✅ before close"
 	case StatusAfterClose:
-		return " ⏰"
+		return " ⏰ after close"
 	}
 	return ""
 }
 
-// short cuts a title for table rows; the full title is on the receipt page.
-func short(s string) string {
+// short cuts a title for list lines; the full title is on the receipt page.
+func short(s string, max int) string {
 	runes := []rune(s)
-	if len(runes) <= titleShown {
+	if len(runes) <= max {
 		return s
 	}
-	return string(runes[:titleShown]) + "…"
+	return string(runes[:max]) + "…"
 }
 
 func stamp(r *Receipt) string {

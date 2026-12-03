@@ -30,7 +30,7 @@ func init() {
 	router.HandleFunc("e/{event}", renderEvent)
 }
 
-// Render is what gnoweb shows at .../submitbox/v1:<path>.
+// Render is what gnoweb shows at .../submitbox/v2:<path>.
 func Render(path string) string {
 	return router.Render(path)
 }
@@ -68,16 +68,16 @@ func renderEvent(res *mux.ResponseWriter, req *mux.Request) {
 		return
 	}
 	res.Write("Every receipt here was recorded before the deadline of [" + esc(event) + "](" + receiptsBase + ":e/" + event + ").\n\n")
-	res.Write("| Receipt | File | Block |\n|---|---|---|\n")
+	// One line per entry, not a table: on a phone the table header broke as "Rec/eipt".
 	shown := 0
 	box.Iterate("", "", func(_ string, value interface{}) bool {
 		e := value.(*Entry)
 		n := strconv.Itoa(e.ReceiptID)
-		row := "| [#" + n + "](" + receiptsBase + ":r/" + n + ") | " + esc(short(e.Title))
+		line := "- **[#" + n + "](" + receiptsBase + ":r/" + n + ")** ✅ before close · block " + strconv.FormatInt(e.Height, 10) + " · " + esc(short(e.Title))
 		if e.Replaced != 0 {
-			row += " (replaces #" + strconv.Itoa(e.Replaced) + ")"
+			line += " (replaces #" + strconv.Itoa(e.Replaced) + ")"
 		}
-		res.Write(row + " | " + strconv.FormatInt(e.Height, 10) + " ✅ |\n")
+		res.Write(line + "\n")
 		shown++
 		return shown >= listLimit
 	})

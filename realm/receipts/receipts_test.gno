@@ -154,8 +154,8 @@ func TestHomeShowsLatestTenOnly(cur realm, t *testing.T) {
 		Record(cross(cur), "e"+strings.Repeat("x", i), "file", helloHash, "")
 	}
 	home := Render("")
-	uassert.True(t, strings.Contains(home, "[12](" + to("r/12") + ")"), "newest is shown")
-	uassert.False(t, strings.Contains(home, "[2](" + to("r/2") + ")"), "older than the latest ten is not shown")
+	uassert.True(t, strings.Contains(home, "[#12](" + to("r/12") + ")"), "newest is shown")
+	uassert.False(t, strings.Contains(home, "[#2](" + to("r/2") + ")"), "older than the latest ten is not shown")
 	uassert.True(t, len(home) < 4000, "home page stays under gnomcp's render cap")
 
 	for i := 12; i < 25; i++ {
@@ -174,16 +174,16 @@ func TestPagingAndPageSize(cur realm, t *testing.T) {
 
 	first := Render("e/big")
 	uassert.True(t, strings.Contains(first, "40 receipt(s), newest first."), first)
-	uassert.True(t, strings.Contains(first, "[40](" + to("r/40") + ")"), "page 1 starts with the newest")
-	uassert.False(t, strings.Contains(first, "[25](" + to("r/25") + ")"), "page 1 holds 15 rows")
+	uassert.True(t, strings.Contains(first, "[#40](" + to("r/40") + ")"), "page 1 starts with the newest")
+	uassert.False(t, strings.Contains(first, "[#25](" + to("r/25") + ")"), "page 1 holds 15 rows")
 	uassert.True(t, strings.Contains(first, "Page 1 of 3 · [next](" + to("e/big") + "?page=2)"), first)
 
 	second := Render("e/big?page=2")
-	uassert.True(t, strings.Contains(second, "[25](" + to("r/25") + ")"), second)
+	uassert.True(t, strings.Contains(second, "[#25](" + to("r/25") + ")"), second)
 	uassert.True(t, strings.Contains(second, "[previous](" + to("e/big") + "?page=1) · [next](" + to("e/big") + "?page=3)"), second)
 
 	last := Render("e/big?page=99")
-	uassert.True(t, strings.Contains(last, "[1](" + to("r/1") + ")"), "a page past the end shows the last page")
+	uassert.True(t, strings.Contains(last, "[#1](" + to("r/1") + ")"), "a page past the end shows the last page")
 	uassert.True(t, strings.Contains(last, "Page 3 of 3"), last)
 }
 
