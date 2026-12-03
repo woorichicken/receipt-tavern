@@ -2,8 +2,8 @@
 
 **Public receipts for the files you send.** An AI agent records a file's SHA-256 on Gno.land through [gnomcp](https://github.com/gnoverse/gno-mcp). Anyone who holds the same file can hash it again and check it against the receipt on gnoweb. The file itself never goes on chain.
 
-- Realm (Onyx testnet `onyx-1`): `gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v1`
-- Live page: https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v1
+- Realm (Onyx testnet `onyx-1`): `gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v3`
+- Live page: https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v3
 
 ## Why
 
@@ -26,7 +26,9 @@ Receipt Tavern puts that hash in a public, append-only realm. One link shows the
 shasum -a 256 my-entry.pdf          # or sha256sum
 ```
 
-Then open `…/receipts/v1:h/<hash>` on gnoweb. It lists every receipt that carries this hash, oldest first. To compare against one receipt, open `…/receipts/v1:v/<id>/<hash>`, which shows ✅ Match or ❌ No match.
+Then open `…/receipts/v3:h/<hash>` on gnoweb. It lists every receipt that carries this hash, oldest first. To compare against one receipt, open `…/receipts/v3:v/<id>/<hash>`, which shows ✅ Match or ❌ No match.
+
+Or open `web/index.html` in a browser and drop the file on it. The page hashes the file locally, sends only the hash to the public RPC, and draws each matching receipt.
 
 The same check from a terminal, read-only over the public RPC:
 
@@ -46,14 +48,14 @@ claude mcp add gnomcp -- "$(go env GOPATH)/bin/gnomcp"
 
 > "Hash `one-bar-recipe.pdf` and record it on Receipt Tavern under event `artefact-ai-film-festival-3`."
 
-The agent hashes the file locally, then calls `gno_call` → `Record(event, title, sha256, note)` with its own testnet key (`gno_key_generate` + `gno_faucet_fund`). gnomcp keeps the key out of the model and logs every write to its audit file.
+The agent hashes the file locally, then calls `gno_call` → `Record(event, title, sha256, note)` with its own testnet key (`gno_key_generate` + `gno_faucet_fund`). gnomcp starts on its `local` profile, so tell the agent to use the `testnet` profile. gnomcp keeps the key out of the model and logs every write to its audit file.
 
 Without an agent, the same call works from gnokey:
 
 ```bash
-gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v1 \
+gnokey maketx call -pkgpath gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v3 \
   -func Record -args "<event>" -args "<title>" -args "<sha256>" -args "<note>" \
-  -gas-fee 30000ugnot -gas-wanted 20000000 \
+  -gas-fee 60000ugnot -gas-wanted 30000000 \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 -broadcast <your-key>
 ```
 
@@ -76,9 +78,9 @@ These receipts are real, not seeded. They hold the hashes of three files our tea
 
 | # | File | SHA-256 | Block |
 |---|---|---|---|
-| 1 | One Bar - synopsis.txt | `f1f6ae15…4d81ed` | 1589682 |
-| 2 | One Bar - production journal (PDF) | `b1dd4cf6…559d1fd` | 1589683 |
-| 3 | One Bar - recipe (PDF) | `7103f259…a905430b` | 1589684 |
+| 1 | One Bar - synopsis.txt | `f1f6ae15…4d81ed` | 1590133 |
+| 2 | One Bar - production journal (PDF) | `b1dd4cf6…559d1fd` | 1590134 |
+| 3 | One Bar - recipe (PDF) | `7103f259…a905430b` | 1590135 |
 
 ## Develop
 
@@ -88,15 +90,17 @@ gno test -v .      # record, duplicate rules, bad input, every Render route, pag
 gno lint .
 ```
 
-Deploy (package paths are immutable on Gno.land, so a new version goes to a new path, e.g. `receipts/v2`):
+Deploy (package paths are immutable on Gno.land, so a new version goes to a new path, e.g. `receipts/v4`):
 
 ```bash
-gnokey maketx addpkg -pkgpath gno.land/r/<your-g1>/receipts/v1 -pkgdir realm/receipts \
+gnokey maketx addpkg -pkgpath gno.land/r/<your-g1>/receipts/v3 -pkgdir realm/receipts \
   -gas-fee 140000ugnot -gas-wanted 70000000 -max-deposit 10000000ugnot \
   -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 -broadcast <key>
 ```
 
-On Onyx, a new package is parked until the package checks pass. The v1 deploy (block 1589632) was enabled automatically within about a minute.
+On Onyx, a new package is parked until the package checks pass. Each of our deploys was enabled automatically 30 to 60 seconds later (v3: block 1590115).
+
+v1 and v2 are still on chain with their own demo receipts. v3 is the live version: [docs/gas.md](docs/gas.md) shows why the storage layout changed, with gas measured per Record.
 
 `scripts/mcp-call.mjs` is a tiny MCP stdio client. It calls the same gnomcp tools from a script, which is how the demo receipts above were written.
 

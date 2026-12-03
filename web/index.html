@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipt Tavern — check a file against its on-chain receipt</title>
+<meta name="description" content="Drop a file. Your browser hashes it and checks the hash against public receipts on Gno.land. The file never leaves your device.">
+<style>
+  :root {
+    --paper: #fbf8f1;
+    --ink: #1d1b18;
+    --muted: #6b665c;
+    --line: #e4ddcd;
+    --accent: #1f5f4a;
+    --accent-soft: #e3efe9;
+    --bad: #9b2c22;
+    --bad-soft: #f6e4e1;
+    --radius: 14px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f1ece1; color: var(--ink); font: 16px/1.55 var(--sans); }
+  main { max-width: 760px; margin: 0 auto; padding: 56px 20px 80px; }
+  header h1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; margin: 0 0 12px; }
+  header p { margin: 0; color: var(--muted); font-size: 18px; max-width: 34em; }
+  .drop {
+    display: block; margin-top: 32px; background: var(--paper); border: 2px dashed #c9bfa8; border-radius: var(--radius);
+    padding: 40px 24px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: #fffdf7; }
+  .drop strong { display: block; font-size: 20px; margin-bottom: 6px; }
+  .drop span { color: var(--muted); }
+  .drop input { display: none; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 14px; color: var(--muted); font-size: 14px; flex-wrap: wrap; }
+  .row input { width: 110px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font: inherit; }
+  .status { margin-top: 28px; }
+  .verdict { border-radius: var(--radius); padding: 18px 20px; font-size: 18px; font-weight: 600; }
+  .verdict.ok { background: var(--accent-soft); color: var(--accent); }
+  .verdict.no { background: var(--bad-soft); color: var(--bad); }
+  .verdict small { display: block; font-weight: 400; font-size: 14px; margin-top: 4px; color: inherit; opacity: .85; }
+  .hash { font: 13px/1.4 var(--mono); word-break: break-all; color: var(--muted); margin-top: 10px; }
+  .receipt {
+    position: relative; background: var(--paper); margin-top: 18px; padding: 22px 24px 20px;
+    border-radius: 4px; box-shadow: 0 1px 0 var(--line), 0 10px 24px -18px rgba(40,30,10,.45);
+  }
+  .receipt::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+    background: radial-gradient(circle at 8px -2px, transparent 7px, var(--paper) 7.5px) repeat-x;
+    background-size: 16px 8px;
+  }
+  .receipt h2 { font: 600 13px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; margin: 0 0 14px; color: var(--muted); }
+  .receipt dl { display: grid; grid-template-columns: 11em 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
+  .receipt dt { color: var(--muted); }
+  .receipt dd { margin: 0; word-break: break-word; }
+  .receipt dd.mono { font: 13px/1.5 var(--mono); word-break: break-all; }
+  .receipt a { color: var(--accent); }
+  .note { color: var(--muted); font-size: 13px; }
+  .how { margin-top: 56px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .how div { background: var(--paper); border-radius: var(--radius); padding: 16px; font-size: 14px; }
+  .how b { display: block; margin-bottom: 4px; font-size: 15px; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+  footer a { color: inherit; }
+  @media (max-width: 620px) {
+    header h1 { font-size: 30px; }
+    .how { grid-template-columns: 1fr; }
+    .receipt dl { grid-template-columns: 1fr; gap: 0 0; }
+    .receipt dd { margin-bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Did I send this exact file?</h1>
+    <p>Drop a file. Your browser hashes it and looks for public receipts on Gno.land. The file never leaves your device.</p>
+  </header>
+
+  <label class="drop" id="drop">
+    <input type="file" id="file">
+    <strong>Drop a file here</strong>
+    <span>or click to choose one</span>
+  </label>
+  <div class="row">
+    <label for="rid">Compare with receipt #</label>
+    <input id="rid" inputmode="numeric" placeholder="optional">
+    <span>Leave empty to find every receipt for the file.</span>
+  </div>
+
+  <section class="status" id="status" aria-live="polite"></section>
+
+  <section class="how">
+    <div><b>1 · Hash</b>SHA-256 is computed in this page with the Web Crypto API.</div>
+    <div><b>2 · Look up</b>The hash, and only the hash, is sent to the public Gno.land RPC.</div>
+    <div><b>3 · Read the receipt</b>It shows who recorded the hash and in which block. Notes are the filer's own words.</div>
+  </section>
+
+  <footer>
+    A receipt proves the filer knew this exact file no later than the block it was recorded in. It does not prove the file was accepted.
+    · Realm <a id="realm-link" href="#">receipts/v3 on Onyx</a> · Independent project, not run or endorsed by Gno.land.
+  </footer>
+</main>
+
+<script>
+// Change these three to point the page at another deployment.
+const RPC = 'https://rpc.onyx.testnets.gno.land:443';
+const REALM = 'gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v3';
+const GNOWEB = 'https://onyx.testnets.gno.land';
+const MAX_SHOWN = 5; // receipts drawn as cards; the rest are linked
+
+const pageUrl = (path) => `${GNOWEB}/${REALM.replace(/^gno\.land\//, '')}${path ? ':' + path : ''}`;
+document.getElementById('realm-link').href = pageUrl('');
+
+const statusEl = document.getElementById('status');
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('file');
+
+function toHex(buffer) {
+  return [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexOf(text) {
+  return toHex(new TextEncoder().encode(text));
+}
+
+// vm/qeval answers lines like ("text" string) or (123 int64); return the raw values.
+function parseValues(out) {
+  return out.trim().split('\n').map((line) => {
+    const inner = line.slice(1, line.lastIndexOf(' '));
+    return inner.startsWith('"') ? JSON.parse(inner) : inner;
+  });
+}
+
+async function qeval(expr) {
+  const url = `${RPC}/abci_query?path=${encodeURIComponent('"vm/qeval"')}&data=0x${hexOf(`${REALM}.${expr}`)}`;
+  const body = await (await fetch(url)).json();
+  const res = body.result.response.ResponseBase;
+  if (res.Error) throw new Error('The chain answered with an error. The realm may be unavailable.');
+  return parseValues(atob(res.Data));
+}
+
+async function getReceipt(id) {
+  const [event, title, hash, note, filer, height, unix, ok] = await qeval(`Get(${id})`);
+  return ok === 'true' ? { id, event, title, hash, note, filer, height, time: new Date(Number(unix) * 1000) } : null;
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) node[key] = value;
+  for (const child of children) node.append(child);
+  return node;
+}
+
+function receiptCard(r) {
+  const dl = el('dl');
+  const add = (label, value, mono) => { dl.append(el('dt', {}, label), el('dd', mono ? { className: 'mono' } : {}, value)); };
+  add('Event', r.event);
+  add('File', r.title);
+  add('SHA-256', r.hash, true);
+  add('Recorded by', r.filer, true);
+  add('Recorded at', `block ${r.height} · ${r.time.toISOString().replace('T', ' ').slice(0, 16)} UTC`);
+  if (r.note) add('Note (self-declared)', r.note);
+  add('On chain', el('a', { href: pageUrl(`r/${r.id}`), target: '_blank', rel: 'noopener' }, `receipt #${r.id} on gnoweb`));
+  return el('article', { className: 'receipt' }, el('h2', {}, `Receipt #${r.id}`), dl);
+}
+
+function verdict(kind, title, detail) {
+  return el('div', { className: `verdict ${kind}` }, title, el('small', {}, detail));
+}
+
+async function check(file) {
+  const wanted = document.getElementById('rid').value.trim();
+  statusEl.replaceChildren(el('p', { className: 'note' }, `Hashing ${file.name}…`));
+  const hash = toHex(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+  const hashLine = el('div', { className: 'hash' }, `${file.name} · SHA-256 ${hash}`);
+
+  try {
+    if (/^\d+$/.test(wanted)) {
+      const r = await getReceipt(Number(wanted));
+      if (!r) {
+        statusEl.replaceChildren(verdict('no', `Receipt #${wanted} does not exist`, 'Check the number on the link you were given.'), hashLine);
+        return;
+      }
+      const match = r.hash === hash;
+      statusEl.replaceChildren(
+        match
+          ? verdict('ok', `✓ Match: this is the file on receipt #${r.id}`, 'Byte for byte the same file the filer recorded.')
+          : verdict('no', `✗ No match with receipt #${r.id}`, 'Even a one-byte change gives a completely different hash.'),
+        hashLine, receiptCard(r));
+      return;
+    }
+
+    const [ids] = await qeval(`IDsForHash("${hash}")`);
+    const list = ids ? ids.split(',').map(Number) : [];
+    if (list.length === 0) {
+      statusEl.replaceChildren(verdict('no', 'No receipt carries this file', 'Nobody has recorded this exact file. A re-saved or re-exported copy has a different hash.'), hashLine);
+      return;
+    }
+    const cards = await Promise.all(list.slice(0, MAX_SHOWN).map(getReceipt));
+    const more = list.length > MAX_SHOWN
+      ? el('p', { className: 'note' }, el('a', { href: pageUrl(`h/${hash}`), target: '_blank', rel: 'noopener' }, `See all ${list.length} receipts on gnoweb`))
+      : '';
+    statusEl.replaceChildren(
+      verdict('ok', `✓ Found ${list.length} receipt${list.length > 1 ? 's' : ''} for this file`, 'Oldest first. The earliest block is the earliest public proof.'),
+      hashLine, ...cards.filter(Boolean).map(receiptCard), more);
+  } catch (err) {
+    statusEl.replaceChildren(verdict('no', 'Could not reach Gno.land', err.message), hashLine);
+  }
+}
+
+fileInput.addEventListener('change', () => fileInput.files[0] && check(fileInput.files[0]));
+drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  drop.classList.remove('over');
+  if (e.dataTransfer.files[0]) check(e.dataTransfer.files[0]);
+});
+</script>
+</body>
+</html>
