@@ -24,11 +24,13 @@ trap 'kill $SERVER 2>/dev/null; agent-browser close >/dev/null 2>&1' EXIT
 sleep 1
 
 PASS=0; FAIL=0
-status_text() { agent-browser eval "document.getElementById('status').innerText" 2>/dev/null; }
+# innerText follows CSS text-transform (the deadline chips are upper case), so compare in lower case.
+status_text() { agent-browser eval "document.getElementById('status').innerText.toLowerCase()" 2>/dev/null; }
 
 # wait_for <name> <text the result must contain>
 wait_for() {
-  local name="$1" want="$2" got=""
+  local name="$1" want got=""
+  want="$(printf '%s' "$2" | tr '[:upper:]' '[:lower:]')"
   for _ in $(seq 1 20); do
     got="$(status_text)"
     case "$got" in *"$want"*) break ;; esac

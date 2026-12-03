@@ -106,13 +106,15 @@ Render routes: `""` home · `r/<id>` receipt · `v/<id>/<hash>` match check · `
 
 ## Live demo data
 
-These receipts are real, not seeded. They hold the hashes of three files our team sent to the Artefact AI Film Festival (film *One Bar*) on 2026-11-29. That submission time is the filer's own claim, so the page labels the note *self-declared*. The receipts were recorded on 2026-12-03 by a gnomcp agent key. That festival event has no deadline in the realm, because we are not its organizer and its deadline had passed.
+These receipts are real, not seeded. They hold the hashes of three files our team sent to the Artefact AI Film Festival (film *One Bar*) on 2026-11-29. That submission time is the filer's own claim, so the page labels the note *self-declared*. The receipts were recorded on 2026-12-03 by a gnomcp agent key. That festival event has no deadline in the realm, because we are not its organizer and its deadline had passed. Receipts #4 and #5 are our own submission bundle; see [Check our own submission](#check-our-own-submission).
 
 | # | File | SHA-256 | Block |
 |---|---|---|---|
 | 1 | One Bar - synopsis.txt | `f1f6ae15…4d81ed` | 1592911 |
 | 2 | One Bar - production journal (PDF) | `b1dd4cf6…559d1fd` | 1592913 |
 | 3 | One Bar - recipe (PDF) | `7103f259…a905430b` | 1592914 |
+| 4 | receipt-tavern submission-1 (git archive tar) | `80d6f5c2…66c88ba9` | 1593284 |
+| 5 | the same bundle, under the late demo event | `80d6f5c2…66c88ba9` | 1593324 |
 
 ## Develop
 
@@ -150,7 +152,18 @@ git clone <this repository> receipt-tavern && cd receipt-tavern
 git archive --format=tar submission-1 | shasum -a 256
 ```
 
-The tag is the submission. Commits after it on `main` only add the receipt number, links and screenshots of the recorded receipt; they are not part of the bundle. Any change to realm or web code goes into a new tag. If we change anything in the bundle before the deadline, we tag `submission-2`, record its hash as a new receipt, and list it here. The latest tag recorded before close is the one we stand behind.
+The tag is the submission. Commits after it on `main` add the receipt numbers, links and screenshots of the recorded receipts, plus fixes to the test scripts; they are not part of the bundle. Any change to realm or web code goes into a new tag. If we change anything in the bundle before the deadline, we tag `submission-2`, record its hash as a new receipt, and list it here. The latest tag recorded before close is the one we stand behind.
+
+The bundle's SHA-256 is `80d6f5c2f7dc0b765029067c15ec6f81342f985507f138986a5f565666c88ba9` (665,600 bytes). Our gnomcp agent recorded it twice, on 2026-12-03:
+
+| Receipt | Event | Verdict | Block |
+|---|---|---|---|
+| [#4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5:r/4) | `gnome-tavern-hackathon-2026` (deadline 2026-12-18 01:00 UTC, from the public rules) | ✅ Before close | 1593284 |
+| [#5](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v5:r/5) | `receipt-tavern-late-demo` (demo only, deadline set by us, not a real hackathon deadline) | ⏰ After close, 1m late | 1593324 |
+
+The same agent then handed both receipts to the submission box. It [kept #4](https://onyx.testnets.gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/submitbox/v1:e/gnome-tavern-hackathon-2026) and refused #5 with `receipt #5 was recorded after receipt-tavern-late-demo closed` (gnomcp stopped it at simulation, so no transaction was sent).
+
+![The bundle dropped on the web page: receipt #4 before close, receipt #5 after close](demo/submission-before-and-after.png)
 
 Compare the result with the receipt on the event page, or write the tar to a file and drop it on `web/index.html`. Later commits do not change the tag, so the receipt stays checkable while we keep building.
 
