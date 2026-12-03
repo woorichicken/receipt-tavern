@@ -11,6 +11,12 @@
 //
 // There is no admin, no edit and no delete. Not even the deployer can
 // change a receipt once it is recorded.
+//
+// An event can be opened with a fixed deadline before its first receipt.
+// Every receipt under it then shows whether it was recorded before or after
+// that deadline. The deadline can never be moved, and the page always says
+// who opened the event: anyone may open a name first, so the opener is not
+// necessarily the organizer.
 package receipts
 
 import (
@@ -28,6 +34,13 @@ const (
 	maxNoteLen  = 200
 	hashLen     = 64
 	maxIDs      = 100 // cap for IDsForHash
+
+	maxDeadlineAhead = 5 * 365 * 24 * time.Hour // keeps a typo from opening an event for centuries
+
+	// Status values for a receipt.
+	StatusBeforeClose = "before-close" // recorded at or before its event's deadline
+	StatusAfterClose  = "after-close"  // recorded after its event's deadline
+	StatusNoDeadline  = "no-deadline"  // its event was never opened
 )
 
 // Receipt is one recorded hash.
@@ -43,6 +56,18 @@ type Receipt struct {
 	Time   time.Time // block time the receipt was recorded at
 }
 
+// Event is an event someone opened with a fixed deadline.
+type Event struct {
+	Slug     string
+	Title    string
+	Note     string    // self-declared by the opener
+	Opener   address   // who signed the Open call; not checked against any organizer
+	Deadline time.Time // block time; fixed forever once opened
+	Height   int64     // block height the event was opened at
+	Before   int       // receipts recorded at or before the deadline
+	After    int       // receipts recorded after the deadline
+}
+
 // State lives in avl trees, not slices: a write then touches O(log n)
 // nodes instead of re-saving a list that grows with every receipt.
 // Each event, hash and address gets its own small bucket, so a Record
@@ -52,6 +77,7 @@ var (
 	events   int      // distinct events
 	receipts avl.Tree // padded id -> *Receipt
 	buckets  avl.Tree // "e:<event>", "h:<hash>", "a:<addr>" -> *bucket
+	opened   avl.Tree // event slug -> *Event (only events that were opened)
 )
 
 // bucket lists the receipts that share one event, hash or address.
@@ -100,12 +126,94 @@ func Record(cur realm, event, title, sha256Hex, note string) int {
 	if total(eventKey(event)) == 0 {
 		events++
 	}
+	if ev := eventInfo(event); ev != nil {
+		if r.Time.After(ev.Deadline) {
+			ev.After++
+		} else {
+			ev.Before++
+		}
+	}
 	receipts.Set(padID(r.ID), r)
 	hb.seen.Set(dupKey, r.ID)
 	addIndex(eventKey(event), r.ID)
 	addIndex(hashKey(hash), r.ID)
 	addIndex(filerKey(filer.String()), r.ID)
 	return r.ID
+}
+
+// Open gives an event a fixed deadline. It works only before the event's
+// first receipt, and only once: nobody, the opener included, can move the
+// deadline later. deadlineUnix is in seconds and compared with block time.
+func Open(cur realm, event, title, note string, deadlineUnix int64) {
+	opener := cur.Previous().Address()
+
+	event = strings.TrimSpace(event)
+	title = strings.TrimSpace(title)
+	note = strings.TrimSpace(note)
+
+	mustEvent(event)
+	mustText("title", title, 1, maxTitleLen)
+	mustText("note", note, 0, maxNoteLen)
+
+	if ev := eventInfo(event); ev != nil {
+		panic("event already opened by " + ev.Opener.String() + " at block " + strconv.FormatInt(ev.Height, 10))
+	}
+	if total(eventKey(event)) > 0 {
+		panic("event already has receipts: an event can only be opened before its first receipt")
+	}
+	now := time.Now()
+	deadline := time.Unix(deadlineUnix, 0).UTC()
+	if !deadline.After(now) {
+		panic("deadline must be in the future")
+	}
+	if deadline.Sub(now) > maxDeadlineAhead {
+		panic("deadline must be within 5 years")
+	}
+	opened.Set(event, &Event{
+		Slug:     event,
+		Title:    title,
+		Note:     note,
+		Opener:   opener,
+		Deadline: deadline,
+		Height:   runtime.ChainHeight(),
+	})
+}
+
+// EventInfo returns an opened event's settings. ok is false when the event
+// was never opened (its receipts then carry no deadline).
+func EventInfo(event string) (title, note string, opener address, deadlineUnix, openedHeight int64, before, after int, ok bool) {
+	ev := eventInfo(event)
+	if ev == nil {
+		return "", "", "", 0, 0, 0, 0, false
+	}
+	return ev.Title, ev.Note, ev.Opener, ev.Deadline.Unix(), ev.Height, ev.Before, ev.After, true
+}
+
+// Status says whether receipt id was recorded before its event's deadline:
+// StatusBeforeClose, StatusAfterClose or StatusNoDeadline. It returns ""
+// for an id that does not exist, and never panics.
+func Status(id int) string {
+	r := get(id)
+	if r == nil {
+		return ""
+	}
+	return statusOf(r)
+}
+
+func statusOf(r *Receipt) string {
+	ev := eventInfo(r.Event)
+	if ev == nil {
+		return StatusNoDeadline
+	}
+	if r.Time.After(ev.Deadline) {
+		return StatusAfterClose
+	}
+	return StatusBeforeClose
+}
+
+func eventInfo(event string) *Event {
+	ev, _ := opened.Get(event).(*Event)
+	return ev
 }
 
 // Verify reports whether receipt id carries exactly this SHA-256.

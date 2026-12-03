@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const RPC = process.env.RECEIPTS_RPC || 'https://rpc.onyx.testnets.gno.land:443';
-const REALM = process.env.RECEIPTS_REALM || 'gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v3';
+const REALM = process.env.RECEIPTS_REALM || 'gno.land/r/g1fdh27vu0aak039krvuged7dgqxhpvua6rhhdqt/receipts/v4';
 const GNOWEB = process.env.RECEIPTS_GNOWEB || 'https://onyx.testnets.gno.land';
 
 const [file, idArg] = process.argv.slice(2);

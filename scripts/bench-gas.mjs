@@ -1,5 +1,6 @@
 // Gas per Record on a local gnoland node, through gnomcp (profile "local", built-in test1 key).
 // usage: node scripts/bench-gas.mjs <realm dir> <full deploy path> <N>
+// OPEN=1 first opens the 'bench' event with a deadline a year ahead (v4+), so every Record also updates its counters.
 // Start the node first: gnoland start -lazy -skip-genesis-sig-verification -skip-failing-genesis-txs
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -15,6 +16,11 @@ const dep = await req('tools/call', { name: 'gno_addpkg', arguments: { profile: 
 const depText = dep.result.content.map(p => p.text).join('\n');
 const path = (depText.match(/gno\.land\/r\/[\w/]+/) || [])[0];
 console.log('deployed', path, dep.result.isError ? 'ERROR ' + depText.slice(0, 300) : '');
+if (process.env.OPEN === '1') {
+  const deadline = String(Math.floor(Date.now() / 1000) + 365 * 86400);
+  const o = await req('tools/call', { name: 'gno_call', arguments: { profile: 'local', realm: path, func: 'Open', args: ['bench', 'Bench event', '', deadline] } });
+  console.log('Open gas', o.result.isError ? 'ERROR ' + o.result.content[0].text.slice(0, 300) : (o.result.structuredContent || {}).gas_used);
+}
 const gas = [];
 for (let i = 0; i < Number(nStr); i++) {
   const h = String(i).padStart(64, '0');

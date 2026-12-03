@@ -26,6 +26,7 @@ func reset() {
 	events = 0
 	receipts = avl.Tree{}
 	buckets = avl.Tree{}
+	opened = avl.Tree{}
 }
 
 // recordMany writes n receipts under one event, each with a distinct hash.

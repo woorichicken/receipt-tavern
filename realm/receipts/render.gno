@@ -55,7 +55,11 @@ func renderHome(res *mux.ResponseWriter, _ *mux.Request) {
 	shown := 0
 	buckets.Iterate("e:", "e;", func(key string, value interface{}) bool { // ';' is the byte after ':'
 		event := key[2:]
-		res.Write("- [" + event + "](:e/" + event + ") · " + strconv.Itoa(value.(*bucket).count) + "\n")
+		line := "- [" + event + "](:e/" + event + ") · " + strconv.Itoa(value.(*bucket).count)
+		if eventInfo(event) != nil {
+			line += " · has a deadline"
+		}
+		res.Write(line + "\n")
 		shown++
 		return shown >= homeEvents // stop early so the page stays small
 	})
@@ -80,6 +84,7 @@ func renderReceipt(res *mux.ResponseWriter, req *mux.Request) {
 		res.Write("| Through realm | " + esc(r.Via) + " |\n")
 	}
 	res.Write("| Recorded at | block " + strconv.FormatInt(r.Height, 10) + " · " + stamp(r) + " |\n")
+	writeDeadlineRows(res, r)
 	if r.Note != "" {
 		res.Write("| Note (self-declared) | " + esc(r.Note) + " |\n")
 	}
@@ -107,6 +112,41 @@ func renderVerify(res *mux.ResponseWriter, req *mux.Request) {
 	res.Write("| Your hash | `" + esc(given) + "` |\n")
 	res.Write("| Receipt hash | `" + r.Hash + "` |\n")
 	res.Write("| Recorded at | block " + strconv.FormatInt(r.Height, 10) + " · " + stamp(r) + " |\n")
+	writeDeadlineRows(res, r)
+}
+
+// writeDeadlineRows adds the deadline verdict and who set the deadline.
+func writeDeadlineRows(res *mux.ResponseWriter, r *Receipt) {
+	ev := eventInfo(r.Event)
+	if ev == nil {
+		return
+	}
+	res.Write("| Deadline | " + verdict(r, ev) + " · closes " + ev.Deadline.Format("2006-01-02 15:04 UTC") + " |\n")
+	res.Write("| Deadline set by | `" + ev.Opener.String() + "`, who opened the event. Not checked against the organizer. |\n")
+}
+
+func verdict(r *Receipt, ev *Event) string {
+	if r.Time.After(ev.Deadline) {
+		return "⏰ After close, " + late(r.Time.Unix()-ev.Deadline.Unix()) + " late"
+	}
+	return "✅ Before close"
+}
+
+// late writes a positive number of seconds as "3h 12m" or "2d 4h".
+func late(sec int64) string {
+	mins := sec / 60
+	if sec%60 != 0 {
+		mins++ // round up: one second late is still late
+	}
+	hours, mins := mins/60, mins%60
+	days, hours := hours/24, hours%24
+	if days > 0 {
+		return strconv.FormatInt(days, 10) + "d " + strconv.FormatInt(hours, 10) + "h"
+	}
+	if hours > 0 {
+		return strconv.FormatInt(hours, 10) + "h " + strconv.FormatInt(mins, 10) + "m"
+	}
+	return strconv.FormatInt(mins, 10) + "m"
 }
 
 func renderHash(res *mux.ResponseWriter, req *mux.Request) {
@@ -124,6 +164,18 @@ func renderHash(res *mux.ResponseWriter, req *mux.Request) {
 func renderEvent(res *mux.ResponseWriter, req *mux.Request) {
 	event := req.GetVar("event")
 	res.Write("# Event: " + esc(event) + "\n\n")
+	if ev := eventInfo(event); ev != nil {
+		res.Write("**Opened by `" + ev.Opener.String() + "` at block " + strconv.FormatInt(ev.Height, 10) + ".** ")
+		res.Write("Anyone can open an event name first, so check that the organizer published this address. ")
+		res.Write("This page does not know who the organizer is.\n\n")
+		res.Write("| | |\n|---|---|\n")
+		res.Write("| Title | " + esc(ev.Title) + " |\n")
+		if ev.Note != "" {
+			res.Write("| Opener's note (self-declared) | " + esc(ev.Note) + " |\n")
+		}
+		res.Write("| Deadline | " + ev.Deadline.Format("2006-01-02 15:04 UTC") + ", block time. It can never be moved. |\n")
+		res.Write("| Receipts | ✅ " + strconv.Itoa(ev.Before) + " before close · ⏰ " + strconv.Itoa(ev.After) + " after |\n\n")
+	}
 	n := total(eventKey(event))
 	if n == 0 {
 		res.Write("_No receipts for this event._\n")
@@ -176,8 +228,19 @@ func writeTable(res *mux.ResponseWriter, ids []int) {
 			continue
 		}
 		n := strconv.Itoa(r.ID)
-		res.Write("| [" + n + "](:r/" + n + ") | " + r.Event + " | " + esc(short(r.Title)) + " | `" + r.Hash[:12] + "…` | " + strconv.FormatInt(r.Height, 10) + " |\n")
+		res.Write("| [" + n + "](:r/" + n + ") | " + r.Event + " | " + esc(short(r.Title)) + " | `" + r.Hash[:12] + "…` | " + strconv.FormatInt(r.Height, 10) + mark(r) + " |\n")
 	}
+}
+
+// mark flags a table row whose event has a deadline.
+func mark(r *Receipt) string {
+	switch statusOf(r) {
+	case StatusBeforeClose:
+		return " ✅"
+	case StatusAfterClose:
+		return " ⏰"
+	}
+	return ""
 }
 
 // short cuts a title for table rows; the full title is on the receipt page.
